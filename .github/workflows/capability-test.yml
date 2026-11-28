@@ -7,26 +7,11 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: Time zones (must match the office Mac - Vancouver UTC-7, Alberta UTC-6)
-        run: for z in America/Vancouver America/Edmonton America/Toronto; do TZ=$z date "+$z %H:%M %Z %z"; done; sw_vers
-      - name: Chrome + SF Pro
-        run: ls "/Applications/Google Chrome.app/Contents/MacOS/" && ls /System/Library/Fonts | grep -i -E "SF|NS" | head
-      - name: Apple Vision face finder
-        run: |
-          swiftc -O testdata/focus.swift -o focus && time ./focus testdata/photo.jpg
-      - name: ffmpeg
-        run: |
-          time brew install --quiet ffmpeg > /dev/null 2>&1; ffmpeg -version | head -1
-      - name: Python + Pillow on the system python
-        run: |
-          /usr/bin/python3 --version; time /usr/bin/python3 -m pip install --user --quiet pillow numpy; /usr/bin/python3 -c "import PIL, numpy; print('PIL', PIL.__version__)"
-      - name: Claude Code CLI
-        run: |
-          time npm install -g --silent @anthropic-ai/claude-code; claude --version
+      - run: brew install --quiet ffmpeg > /dev/null 2>&1; ffmpeg -version | head -1
       - name: A CTV clip
         run: |
-          python3 -m pip install --quiet "yt-dlp[default]==2026.10.26"
-          yt-dlp -q -f "best[height<=720]/bv*[height<=720]+ba/b" -o clip.mp4 "9c9media:ctvnews_web:3503524"
+          python3 -m venv ytv && ytv/bin/pip install --quiet "yt-dlp[default]==2026.10.26"
+          ytv/bin/yt-dlp -q -f "best[height<=720]/bv*[height<=720]+ba/b" -o clip.mp4 "9c9media:ctvnews_web:3503524"
           ffprobe -v error -show_entries format=duration:stream=width,height -of compact clip.mp4
       - name: Whisper, Apple MLX (likely no graphics chip on the server)
         continue-on-error: true
