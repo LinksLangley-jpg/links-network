@@ -1,0 +1,15 @@
+{
+ "square": true,
+ "h": 1440,
+ "date": "2026-11-17",
+ "template": "tweet-card",
+ "name": "Calgarylinks",
+ "handle": "linkscalgary",
+ "logo": "../assets/logo-calgarylinks.png",
+ "text": "Your news goes here in plain sentences, the way Vancouverlinks writes them, saying what happened, where and when\n\nA blank line starts a second short paragraph.",
+ "photo": "../../photos/calgary/sample-bow-river-skyline.jpg",
+ "photo_pos": "50% 50%",
+ "_how": "Copy to posts/calgarylinks/<date>-<slug>.json, then: node render.mjs <file>. Same template as Vancouverlinks (tweet-card, 1080x1440). Optional inset + inset_pos = round photo top right of the photo. Render on the Mac (SF Pro font).",
+ "_source": "Outlet, author, date, URL (required on every real post)",
+ "_photo_credit": "CocoRoux, Wikimedia Commons, CC BY-SA 4.0 (sample photo)"
+}

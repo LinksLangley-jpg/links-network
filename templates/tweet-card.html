@@ -1,0 +1,61 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  /* 1080x1350 "tweet card", measured copy of the 604RAW post the owner downloaded for Vancouver Links (2026-11-02).
+     Source screenshot 1206px wide, every number below is the measured pixel x 0.8955 (1080/1206).
+     Font = SF Pro, Apple's system font, the one in his screenshot. headless Chrome on a Mac reaches it as system-ui (-apple-system falls back to Times there);
+     it is NOT on GitHub's Linux runner, so these posts must be rendered on the Mac.
+     Measured fit (2026-11-02): body = SF Pro 45.7px + 0.9px letter spacing, every line ends within 4px of the original.
+     The original handle shows a slashed zero SF Pro does not have (X's own font); no zero in @vancouverlinks, so no effect.
+     Fields: name, handle, logo, verified, text (blank line = new paragraph), photo, photo_pos,
+     inset (round photo top right), inset_pos */
+  :root { --h: 1350px; --ink: #000000; --muted: #454B50; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1080px; height: var(--h); background: #FFFFFF; overflow: hidden; }
+  body { font-family: system-ui, -apple-system, sans-serif; color: var(--ink); position: relative;
+         -webkit-font-smoothing: antialiased; }
+  .avatar { position: absolute; left: 22px; top: 24px; width: 120px; height: 120px; border-radius: 50%; object-fit: cover; }
+  .name { position: absolute; left: 160px; top: 34px; font-weight: 700; font-size: 40.7px; letter-spacing: 0.8px; line-height: 1.2; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .badge { width: 36.8px; height: 36.8px; }
+  .handle { position: absolute; left: 162px; top: 83px; font-weight: 400; font-size: 42px; letter-spacing: 0.8px; line-height: 1.2; color: var(--muted); white-space: nowrap; }
+  .text { position: absolute; left: 24px; right: 20px; top: 207px; font-weight: 400; font-size: 45.7px; line-height: 61.3px; letter-spacing: 0.9px; white-space: pre-wrap; }
+  .media { position: absolute; left: 21.5px; right: 21.5px; top: 632px; bottom: 21.5px; border-radius: 30.5px; overflow: hidden; }
+  .media > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* video_slot: page goes see-through and the media box's white shadow paints everything except a rounded hole,
+     so tools/tweet-video.mjs (BOX=auto) can lay this PNG over a clip */
+  .media.slot { border-radius: 0 !important; overflow: visible; background: transparent; box-shadow: 0 0 0 3000px #FFFFFF; z-index: 0; }
+  .avatar, .name, .handle, .text { z-index: 1; }
+  .rank { color: #8A9096; font-weight: 600; }
+  html.hole, html.hole body { background: transparent; }
+  .inset { position: absolute; right: 2px; top: 5.5px; width: 285px; height: 285px; border-radius: 50%; border: 2px solid #000; overflow: hidden; }
+  .inset img { width: 100%; height: 100%; object-fit: cover; display: block; }
+</style></head>
+<body>
+  <img class="avatar" id="logo" alt="">
+  <div class="name"><span id="name"></span><svg class="badge" id="badge" viewBox="0 0 24 24"><path fill="#4694EB" d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484z"/><path fill="#fff" d="M10.54 16.6 6.7 12.76l1.42-1.41 2.42 2.42 5.34-5.34 1.42 1.41z"/></svg></div>
+  <div class="handle" id="handle"></div>
+  <div class="text" id="text"></div>
+  <div class="media" id="media"><img id="photo" alt=""><div class="inset" id="inset"><img id="insetimg" alt=""></div></div>
+<script>
+  const P = window.POST || {};
+  document.getElementById('name').textContent = P.name || 'Vancouverlinks';
+  document.getElementById('handle').textContent = '@' + (P.handle || 'vancouverlinks');
+  document.getElementById('logo').src = P.logo || '../assets/logo-vancouverlinks.png';
+  if (P.verified === false) document.getElementById('badge').remove();
+  document.getElementById('text').textContent = P.text || '';
+  // rank (2026-11-12, top 100 countdown): small muted "#99" before the text; absent = unchanged
+  if (P.rank) { const r = document.createElement('span'); r.className = 'rank'; r.textContent = P.rank + '/100  '; document.getElementById('text').prepend(r); }
+  // text running into the photo paints red so it can't slip through review
+  // photo sits 57px under the last line, as in the original (6 lines of text = photo top 632); more than 7 lines paints red
+  document.fonts.ready.then(() => { const t = document.getElementById('text'), m = document.getElementById('media');
+    if (m) m.style.top = (t.offsetTop + t.offsetHeight + 57) + 'px';
+    if (t.offsetHeight > 7 * 61.3 + 2) t.style.background = '#FF0000'; });
+  const ph = document.getElementById('photo');
+  if (P.video_slot) { ph.remove(); document.getElementById('media').classList.add('slot'); document.documentElement.classList.add('hole'); }
+  else if (P.photo) { ph.src = P.photo; if (P.photo_pos) ph.style.objectPosition = P.photo_pos; }
+  else document.getElementById('media').remove();
+  const ins = document.getElementById('insetimg');
+  if (P.inset) { ins.src = P.inset; if (P.inset_pos) ins.style.objectPosition = P.inset_pos; }
+  else document.getElementById('inset').remove();
+</script>
+</body></html>

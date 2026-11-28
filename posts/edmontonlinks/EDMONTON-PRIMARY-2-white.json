@@ -1,0 +1,15 @@
+{
+ "square": true,
+ "h": 1440,
+ "date": "2026-11-24",
+ "template": "tweet-card",
+ "name": "Edmontonlinks",
+ "handle": "edmontonlinks",
+ "logo": "../assets/logo-edmontonlinks.png",
+ "text": "Your news goes here in plain sentences, saying what happened, where and when\n\nA blank line starts a second short paragraph.",
+ "photo": "../../photos/edmonton/sample-skyline.jpg",
+ "photo_pos": "50% 50%",
+ "_how": "Copy to posts/edmontonlinks/<date>-<slug>.json, then: node render.mjs <file>. Same as Calgary PRIMARY-2 (tweet-card, 1080x1440). Render on the Mac (SF Pro).",
+ "_source": "Outlet, author, date, URL (required on every real post)",
+ "_photo_credit": "Matthew Boonstra, Wikimedia Commons, CC BY-SA 4.0 (sample photo: Edmonton Skyline July 2020)"
+}

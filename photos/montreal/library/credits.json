@@ -1,0 +1,102 @@
+{
+ "skyline.jpg": {
+  "topic": "skyline",
+  "search": "Montreal skyline",
+  "title": "File:Kondiaronk Belvedere, Montreal city, Canada.jpg",
+  "author": "Wilfredor",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Kondiaronk_Belvedere,_Montreal_city,_Canada.jpg",
+  "credit": "Wilfredor, Wikimedia Commons, CC0",
+  "desc": "Montreal skyline from the Mount Royal lookout in winter (general city news)"
+ },
+ "vieux.jpg": {
+  "topic": "vieux",
+  "search": "Old Montreal street",
+  "title": "File:Basílica de Notre-Dame, Montreal, Canadá, 2017-08-11, DD 20-22 HDR.jpg",
+  "author": "Diego Delso",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Bas%C3%ADlica_de_Notre-Dame,_Montreal,_Canad%C3%A1,_2017-08-11,_DD_20-22_HDR.jpg",
+  "credit": "Diego Delso, Wikimedia Commons, CC BY-SA 4.0",
+  "desc": "Notre-Dame Basilica in Old Montreal at night (Old Montreal, tourism, culture)"
+ },
+ "metro.jpg": {
+  "topic": "metro",
+  "search": "Montreal Metro train",
+  "title": "File:Montreal Metro MPM-10 trains at Plamondon Station dllu.jpg",
+  "author": "Dllu",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Montreal_Metro_MPM-10_trains_at_Plamondon_Station_dllu.jpg",
+  "credit": "Dllu, Wikimedia Commons, CC BY-SA 4.0",
+  "desc": "Two Montreal Metro trains in a station (STM, metro, transit)"
+ },
+ "police.jpg": {
+  "topic": "police",
+  "search": "SPVM police car",
+  "title": "File:Chevrolet Impala Montreal police car.jpg",
+  "author": "Jonalongnose",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Chevrolet_Impala_Montreal_police_car.jpg",
+  "credit": "Jonalongnose, Wikimedia Commons, CC BY-SA 4.0",
+  "desc": "SPVM police car and officers on a street, calm, no incident (police, crime, arrests)"
+ },
+ "bridge.jpg": {
+  "topic": "bridge",
+  "search": "Jacques Cartier Bridge",
+  "title": "File:Pont Jacques-Cartier, Montréal, south view from Plage de l'Horloge 20170410 1.jpg",
+  "author": "DXR",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Pont_Jacques-Cartier,_Montr%C3%A9al,_south_view_from_Plage_de_l%27Horloge_20170410_1.jpg",
+  "credit": "DXR, Wikimedia Commons, CC BY-SA 4.0",
+  "desc": "Jacques Cartier Bridge over the St. Lawrence (bridges, South Shore traffic)"
+ },
+ "cityhall.jpg": {
+  "topic": "cityhall",
+  "search": "Montreal City Hall",
+  "title": "File:Montreal City Hall Jan 2006.jpg",
+  "author": "David Iliff (Diliff)",
+  "license": "CC BY 2.5",
+  "source": "https://commons.wikimedia.org/wiki/File:Montreal_City_Hall_Jan_2006.jpg",
+  "credit": "David Iliff (Diliff), Wikimedia Commons, CC BY 2.5",
+  "desc": "Montreal City Hall at night (city council, the mayor, city decisions)"
+ },
+ "winter.jpg": {
+  "topic": "winter",
+  "search": "Montreal snow street",
+  "title": "File:Snow Flake Light on Saint Cathrine Street, Montreal.jpg",
+  "author": "Mathieu Landretti",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Snow_Flake_Light_on_Saint_Cathrine_Street,_Montreal.jpg",
+  "credit": "Mathieu Landretti, Wikimedia Commons, CC BY-SA 4.0",
+  "desc": "Snowflake holiday light on Sainte-Catherine Street (holidays, winter events, shopping)"
+ },
+ "arena.jpg": {
+  "topic": "arena",
+  "search": "Bell Centre Montreal",
+  "title": "File:Centre Bell @ Montréal (30423749922).jpg",
+  "author": "Guilhem Vellut from Annecy, France",
+  "license": "CC BY 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Centre_Bell_@_Montr%C3%A9al_(30423749922).jpg",
+  "credit": "Guilhem Vellut from Annecy, France, Wikimedia Commons, CC BY 2.0",
+  "desc": "Canadiens logo sign outside the Bell Centre (Canadiens, hockey, Bell Centre events)"
+ },
+ "highway.jpg": {
+  "topic": "highway",
+  "search": "Autoroute Ville-Marie",
+  "title": "File:Tunnel Underneath Montreal, Autoroute Ville-Marie (A-720), Montreal, Quebec (29440433503).jpg",
+  "author": "Ken Lund from Reno, Nevada, USA",
+  "license": "CC BY-SA 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Tunnel_Underneath_Montreal,_Autoroute_Ville-Marie_(A-720),_Montreal,_Quebec_(29440433503).jpg",
+  "credit": "Ken Lund from Reno, Nevada, USA, Wikimedia Commons, CC BY-SA 2.0",
+  "desc": "Ville-Marie expressway tunnel (roads, traffic, road work, closures)"
+ },
+ "fire.jpg": {
+  "topic": "fire",
+  "search": "Montreal fire truck",
+  "title": "File:Ford F-550 Super Duty fire truck in Montreal 20260629.jpg",
+  "author": "VynedJ",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Ford_F-550_Super_Duty_fire_truck_in_Montreal_20260629.jpg",
+  "credit": "VynedJ, Wikimedia Commons, CC BY 4.0",
+  "desc": "Montreal fire department truck parked in Old Montreal, calm, no fire (fire department, fire safety)"
+ }
+}

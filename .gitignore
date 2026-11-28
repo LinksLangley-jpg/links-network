@@ -2,7 +2,10 @@
 CLAUDE.md
 project_specs.md
 **/.secrets/
-out/
+/out/
 *.bak*
 .DS_Store
 node_modules/
+tools/network/bin/
+setup-keys.sh
+posts/*/daily/

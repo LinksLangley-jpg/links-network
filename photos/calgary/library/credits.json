@@ -1,0 +1,112 @@
+{
+ "skyline.jpg": {
+  "topic": "skyline",
+  "search": "Calgary skyline",
+  "title": "File:Calgary Skyline from North near Kensington.jpg",
+  "author": "Ash-M-Bishop",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Calgary_Skyline_from_North_near_Kensington.jpg",
+  "credit": "Ash-M-Bishop, Wikimedia Commons, CC0",
+  "desc": "Calgary skyline from a hillside park in autumn (general city news)"
+ },
+ "downtown.jpg": {
+  "topic": "downtown",
+  "search": "Stephen Avenue Calgary",
+  "title": "File:Calgary Stephen Avenue.jpg",
+  "author": "RG Anderson",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Calgary_Stephen_Avenue.jpg",
+  "credit": "RG Anderson, Wikimedia Commons, CC BY-SA 3.0",
+  "desc": "Stephen Avenue downtown at night, lamps and shops (downtown, local business)"
+ },
+ "river.jpg": {
+  "topic": "river",
+  "search": "Bow River Calgary",
+  "title": "File:Bow River and Peace Bridge, Calgary 20240819 1.jpg",
+  "author": "DXR",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Bow_River_and_Peace_Bridge,_Calgary_20240819_1.jpg",
+  "credit": "DXR, Wikimedia Commons, CC BY-SA 4.0",
+  "desc": "Bow River and Peace Bridge below downtown towers (water, rivers, parks, general city news)"
+ },
+ "transit.jpg": {
+  "topic": "transit",
+  "search": "Calgary CTrain",
+  "title": "File:C-Train of Calgary, Canada; October 2019.jpg",
+  "author": "Bernard Spragg. NZ",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:C-Train_of_Calgary,_Canada;_October_2019.jpg",
+  "credit": "Bernard Spragg. NZ, Wikimedia Commons, CC0",
+  "desc": "Calgary Transit CTrain downtown (transit, CTrain, buses)"
+ },
+ "highway.jpg": {
+  "topic": "highway",
+  "search": "Deerfoot Trail",
+  "title": "File:Deerfoot Trail at Memorial Drive.jpg",
+  "author": "davebloggs007",
+  "license": "CC BY 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Deerfoot_Trail_at_Memorial_Drive.jpg",
+  "credit": "davebloggs007, Wikimedia Commons, CC BY 2.0",
+  "desc": "Deerfoot Trail with light traffic (roads, traffic, commuting, road work)"
+ },
+ "winter.jpg": {
+  "topic": "winter",
+  "search": "Calgary snow street",
+  "title": "File:Calgary City in the snow (10675611443).jpg",
+  "author": "Thank you for visiting my page from Canada",
+  "license": "CC BY 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Calgary_City_in_the_snow_(10675611443).jpg",
+  "credit": "Thank you for visiting my page from Canada, Wikimedia Commons, CC BY 2.0",
+  "desc": "Calgary skyline with snow on the ground (snow, cold, winter weather)"
+ },
+ "cityhall.jpg": {
+  "topic": "cityhall",
+  "search": "Calgary City Hall",
+  "title": "File:Olympic Plaza 1988 winter Olympics architecture downtown Calgary City Hall Clock Tower.jpg",
+  "author": "Alberta Authentic",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Olympic_Plaza_1988_winter_Olympics_architecture_downtown_Calgary_City_Hall_Clock_Tower.jpg",
+  "credit": "Alberta Authentic, Wikimedia Commons, CC0",
+  "desc": "Calgary City Hall clock tower and Olympic Plaza (city council, city budget and decisions)"
+ },
+ "stampede.jpg": {
+  "topic": "stampede",
+  "search": "Calgary Stampede grounds",
+  "title": "File:Calgary Stampede Grounds and Skyline, southeast view 20240819 1.jpg",
+  "author": "DXR",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Calgary_Stampede_Grounds_and_Skyline,_southeast_view_20240819_1.jpg",
+  "credit": "DXR, Wikimedia Commons, CC BY-SA 4.0",
+  "desc": "Stampede Park and the Saddledome with the skyline (Stampede, big events, Flames, sports)"
+ },
+ "airport.jpg": {
+  "topic": "airport",
+  "search": "Calgary International Airport",
+  "title": "File:Calgary AB Airport Calgary-International-Airport 2022-09-29 (57).jpg",
+  "author": "Milan Suvajac",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Calgary_AB_Airport_Calgary-International-Airport_2022-09-29_(57).jpg",
+  "credit": "Milan Suvajac, Wikimedia Commons, CC BY-SA 4.0",
+  "desc": "Calgary airport apron with a parked plane, grey sky (airport, flights, travel)"
+ },
+ "hospital.jpg": {
+  "topic": "hospital",
+  "search": "Foothills Medical Centre",
+  "title": "File:Foothills Hospital 13.jpg",
+  "author": "User:Thivierr",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Foothills_Hospital_13.jpg",
+  "credit": "User:Thivierr, Wikimedia Commons, CC BY-SA 3.0",
+  "desc": "Foothills Medical Centre hospital building (health care, hospitals)"
+ },
+ "police.jpg": {
+  "topic": "police",
+  "search": "File:Calgary Police New FPIU.jpg",
+  "title": "File:Calgary Police New FPIU.jpg",
+  "author": "PopeJacobusXI",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Calgary_Police_New_FPIU.jpg",
+  "credit": "PopeJacobusXI, Wikimedia Commons, CC BY-SA 4.0",
+  "desc": "Two parked Calgary Police SUVs, calm scene, no incident (police, crime, arrests)"
+ }
+}

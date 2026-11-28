@@ -1,0 +1,5 @@
+{
+ "calgarylinks": { "dir": "network/calgarylinks", "pageName": "Calgary Links" },
+ "edmontonlinks": { "dir": "network/edmontonlinks", "pageName": "Edmonton Links" },
+ "montreallinks": { "dir": "network/montreallinks", "pageName": "Montréal Links" }
+}

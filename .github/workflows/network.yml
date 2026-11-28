@@ -1,0 +1,124 @@
+# Daily local news posts for Calgary, Edmonton and Montreal Links, built on GitHub's Mac server (same fonts, face finder and
+# time zones as the office Mac, tested 2026-11-28). Free: public repo = free Mac minutes; the writer runs on the owner's Claude plan.
+#   4:30 AM Vancouver  daily run (every city)
+#   7:00 + 10:00       catch-up (only cities not scheduled yet today; skipped in preview mode)
+#   8:00 PM            health check (emails only when something needs attention)
+# Posting is OFF until the repo variable NETWORK_LIVE is "yes" (Settings > Secrets and variables > Actions > Variables).
+# Times are UTC below: B.C. is UTC-7 all year.
+name: Links network
+on:
+  schedule:
+    - cron: '30 11 * * *'
+    - cron: '0 14 * * *'
+    - cron: '0 17 * * *'
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+    inputs:
+      mode: { description: 'daily, catchup or health', default: 'daily' }
+      city: { description: 'only these pages, comma separated (blank = all)', default: '' }
+      live: { description: 'post for real: yes or no (blank = the NETWORK_LIVE setting)', default: '' }
+permissions: { contents: write }
+concurrency: { group: links-network, cancel-in-progress: false }
+
+jobs:
+  run:
+    runs-on: macos-15
+    timeout-minutes: 150
+    env:
+      TZ: America/Vancouver
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      MAIL_FROM: ${{ secrets.MAIL_FROM }}
+      MAIL_TO: ${{ secrets.MAIL_TO }}
+      MAIL_PASS: ${{ secrets.MAIL_PASS }}
+      YTDLP: /Users/runner/venvs/yt/bin/yt-dlp
+      WHISPER_PY: /Users/runner/venvs/whisper/bin/python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - name: What to do
+        id: plan
+        run: |
+          case "${{ github.event.schedule }}" in
+            '30 11 * * *') MODE=daily ;; '0 3 * * *') MODE=health ;; '') MODE="${{ github.event.inputs.mode }}" ;; *) MODE=catchup ;;
+          esac
+          LIVE="${{ github.event.inputs.live }}"; [ -z "$LIVE" ] && LIVE="${{ vars.NETWORK_LIVE }}"
+          # catch-ups only matter when posting is live, and only for a city not scheduled yet today
+          TODO=$(node -e "
+            const c = require('./tools/network/cities.json'), fs = require('fs'), { execFileSync: x } = require('child_process');
+            const only = '${{ github.event.inputs.city }}'.split(',').filter(Boolean);
+            console.log(Object.entries(c).filter(([h]) => !only.length || only.includes(h))
+              .filter(([h, v]) => !fs.existsSync('network/' + h + '/done/' + String(x('date', ['+%F'], { env: { TZ: v.tz } })).trim())).length)")
+          GO=yes
+          [ "$MODE" = catchup ] && { [ "$LIVE" != yes ] || [ "$TODO" = 0 ]; } && GO=no
+          [ "$MODE" = health ] && [ "$LIVE" != yes ] && GO=no   # nothing to check while posting is off
+          echo "mode=$MODE live=$LIVE cities-to-do=$TODO go=$GO"
+          echo "mode=$MODE" >> $GITHUB_OUTPUT; echo "live=$LIVE" >> $GITHUB_OUTPUT; echo "go=$GO" >> $GITHUB_OUTPUT
+
+      - name: Keys (from GitHub's locked secret store, never printed or committed)
+        if: steps.plan.outputs.go == 'yes'
+        env:
+          META_CALGARY: ${{ secrets.META_ENV_CALGARYLINKS }}
+          META_EDMONTON: ${{ secrets.META_ENV_EDMONTONLINKS }}
+          META_MONTREAL: ${{ secrets.META_ENV_MONTREALLINKS }}
+          ADMIN_ENV: ${{ secrets.ADMIN_ENV }}
+        run: |
+          umask 077
+          for p in calgary:"$META_CALGARY" edmonton:"$META_EDMONTON" montreal:"$META_MONTREAL"; do
+            h="${p%%:*}links"; mkdir -p "network/$h/.secrets"; printf '%s\n' "${p#*:}" > "network/$h/.secrets/meta.env"
+          done
+          mkdir -p poster/.secrets; printf '%s\n' "$ADMIN_ENV" > poster/.secrets/admin.env
+          [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] || { echo "::error::CLAUDE_CODE_OAUTH_TOKEN is missing"; exit 1; }
+
+      - name: Health check (8 PM)
+        if: steps.plan.outputs.go == 'yes' && steps.plan.outputs.mode == 'health'
+        run: node tools/network/health.mjs
+
+      - name: Whisper models cache
+        if: steps.plan.outputs.go == 'yes' && steps.plan.outputs.mode != 'health'
+        uses: actions/cache@v4
+        with: { path: ~/.cache/huggingface, key: whisper-models-v1 }
+
+      - name: Tools (video, Python, Apple Whisper, Claude, face finder; same versions as the office Mac)
+        if: steps.plan.outputs.go == 'yes' && steps.plan.outputs.mode != 'health'
+        run: |
+          brew install --quiet ffmpeg > /dev/null 2>&1; ffmpeg -version | head -1
+          python3 -m venv ~/venvs/yt && ~/venvs/yt/bin/pip install --quiet "yt-dlp[default]==2026.10.26"
+          python3 -m venv ~/venvs/whisper && ~/venvs/whisper/bin/pip install --quiet "mlx-whisper==0.4.3" "mlx==0.32.4"
+          /usr/bin/python3 -m pip install --user --quiet pillow numpy
+          npm install -g --silent @anthropic-ai/claude-code@2.1.332 && echo "CLAUDE_BIN=$(which claude)" >> $GITHUB_ENV
+          mkdir -p tools/network/bin && swiftc -O tools/network/focus.swift -o tools/network/bin/focus
+
+      - name: Make and schedule today's posts
+        if: steps.plan.outputs.go == 'yes' && steps.plan.outputs.mode != 'health'
+        run: |
+          ARGS=""
+          [ "${{ steps.plan.outputs.live }}" = yes ] && ARGS="$ARGS --live"
+          [ "${{ steps.plan.outputs.mode }}" = catchup ] && ARGS="$ARGS --catchup"
+          [ -n "${{ github.event.inputs.city }}" ] && ARGS="$ARGS --city ${{ github.event.inputs.city }}"
+          echo "node tools/network/daily.mjs$ARGS"
+          node tools/network/daily.mjs $ARGS
+
+      - name: Keep the run log, the posts and what was scheduled
+        if: always() && steps.plan.outputs.go == 'yes' && steps.plan.outputs.mode != 'health'
+        run: |
+          D=$(date +%F); mkdir -p "logs/$D"
+          [ -f "out/$D/network/daily.log" ] && cp "out/$D/network/daily.log" "logs/$D/daily-$(date +%H%M).log" && cp "out/$D/network/daily.log" "logs/$D/daily.log"
+          [ -f "out/$D/network/summary.json" ] && cp "out/$D/network/summary.json" "logs/$D/summary.json"
+          rm -rf network/*/.secrets poster/.secrets
+          git config user.name "links-network bot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add logs network
+          git diff --cached --quiet || { git commit -qm "Daily run $D (${{ steps.plan.outputs.mode }})"; git pull -q --rebase; git push -q; }
+
+      - name: Today's images and videos (kept 7 days, for review)
+        if: always() && steps.plan.outputs.go == 'yes' && steps.plan.outputs.mode != 'health'
+        uses: actions/upload-artifact@v4
+        with:
+          name: posts-${{ github.run_id }}
+          path: |
+            out/*/*links*/*.png
+            out/*/*links*/*.mp4
+            out/*/*links*/caption.txt
+          retention-days: 7
+          if-no-files-found: ignore

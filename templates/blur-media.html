@@ -1,0 +1,56 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Michroma&family=Pirata+One&display=block" rel="stylesheet">
+<style>
+  /* SLIDE 2 overlay for the Links city carousels (the owner 11-24, Links Vancouver look): the news video or photo shown WHOLE over a
+     blurred, darkened copy of itself. This file draws only what sits on top (transparent PNG); tools/network/slide2.py composites it.
+     Fields: box [x,y,w,h] (where the sharp media sits), label ("VIDEO: GLOBAL NEWS"), caption (optional, *word* = accent),
+     logo, date_tag, credit (the page wordmark on the rule), accent. Same logo, date and rule as the news-tag cover. */
+  :root { --accent: #D4082F; --w: 1080px; --h: 1350px; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: var(--w); height: var(--h); background: transparent; overflow: hidden; }
+  .post { position: relative; width: var(--w); height: var(--h); }
+  .logo { position: absolute; left: 14px; top: 10px; width: 156px; height: 156px; border-radius: 50%; object-fit: cover;
+    box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+  .date { position: absolute; left: 0; right: 0; top: 18px; text-align: center;
+    font: 400 22px/1 'Michroma', sans-serif; letter-spacing: .32em; color: #E8E8E8; text-transform: uppercase; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+  .box { position: absolute; }
+  .label { position: absolute; left: 22px; top: 18px; font: 700 23px/1 'Archivo', sans-serif; letter-spacing: .04em; text-transform: uppercase;
+    color: #FFFFFF; text-shadow: 0 0 2px rgba(0,0,0,.9), 0 1px 6px rgba(0,0,0,.7); }
+  .caption { position: absolute; left: 60px; right: 60px; text-align: center; text-wrap: balance;
+    font: 800 52px/1.14 'Archivo', sans-serif; color: #FFFFFF; text-shadow: 0 2px 10px rgba(0,0,0,.55);
+    -webkit-text-stroke: 2px rgba(0,0,0,.55); paint-order: stroke fill; }
+  .caption em { font-style: normal; color: var(--accent); }
+  .caption.toolong { color: #ff4040; }
+  .rulerow { position: absolute; left: 20px; right: 14px; bottom: 30px; height: 56px; display: flex; align-items: center; }
+  .rulerow::before, .rulerow::after { content: ''; flex: 1; height: 4px; background: var(--accent); }
+  .credit { padding: 0 14px; font: 400 48px/1 'Pirata One', serif; color: #FFFFFF; white-space: nowrap; text-shadow: 0 1px 6px rgba(0,0,0,.5); }
+</style></head>
+<body>
+<div class="post">
+  <img class="logo" id="logo" alt="">
+  <div class="date" id="date"></div>
+  <div class="box" id="box"><span class="label" id="label"></span></div>
+  <p class="caption" id="caption"></p>
+  <div class="rulerow"><span class="credit" id="credit"></span></div>
+</div>
+<script>
+  const P = window.POST || {}, $ = (id) => document.getElementById(id);
+  if (P.accent) document.documentElement.style.setProperty('--accent', P.accent);
+  if (P.logo) $('logo').src = P.logo; else $('logo').remove();
+  $('date').textContent = P.date_tag || '';
+  const [x, y, w, h] = P.box || [0, 371, 1080, 608];
+  Object.assign($('box').style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+  if (P.label) $('label').textContent = P.label; else $('label').remove();
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  if (P.caption) {
+    $('caption').innerHTML = esc(P.caption).replace(/\*(.+?)\*/g, '<em>$1</em>');
+    $('caption').style.top = (y + h + 44) + 'px';
+    // a caption must end above the rule (bottom 30 + 56 = 86px): longer than 3 lines paints red so a check catches it
+    requestAnimationFrame(() => { if ($('caption').getBoundingClientRect().bottom > 1350 - 110) $('caption').classList.add('toolong'); });
+  } else $('caption').remove();
+  $('credit').textContent = P.credit || '';
+</script>
+</body></html>

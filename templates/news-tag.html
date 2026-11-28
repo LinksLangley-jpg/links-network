@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Archivo:wght@500;800&family=Michroma&family=Pirata+One&display=block" rel="stylesheet">
+<style>
+  /* 4:5 news post, measured 2026-11-17 from the owner's Surreylinks Canva post ("3 ARRESTED AFTER SHOTS FIRED", Nov 9).
+     Full-bleed photo, round logo top left, spaced date top centre, SWIPE! top right, black fade, white city pill,
+     left-aligned uppercase headline (*word* = accent), small spaced subhead, accent rule with the credit on it.
+     Fields: photo, focus, logo, date_tag, tag, headline[] (lines), subhead, credit, accent, swipe:false, video_slot. */
+  :root { --accent: #D4082F; --w: 1080px; --h: 1350px; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: var(--w); height: var(--h); background: #000; overflow: hidden; }
+  .post { position: relative; width: var(--w); height: var(--h); overflow: hidden; }
+  .photo { position: absolute; inset: 0; background-size: cover; background-position: var(--focus, center); }
+  .fade { position: absolute; inset: 0;
+    background: linear-gradient(to bottom, rgba(0,0,0,0) 44%, rgba(0,0,0,.45) 56%, rgba(0,0,0,.86) 66%, #000 72%); }
+  html.hole, html.hole body { background: transparent; }
+
+  .logo { position: absolute; left: 14px; top: 10px; width: 156px; height: 156px; border-radius: 50%; object-fit: cover;
+    box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+  .date { position: absolute; left: 0; right: 0; top: 18px; text-align: center;
+    font: 400 22px/1 'Michroma', sans-serif; letter-spacing: .32em; color: #7E7E7E; text-transform: uppercase; }
+  .date.light { color: #E8E8E8; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+  /* black corner triangle behind SWIPE!, same as headline-45 (the owner 11-17: "the swipe doesnt have a background") */
+  .swipe { position: absolute; top: 0; right: 0; width: 388px; height: 300px; background: #000;
+    clip-path: polygon(0 0, 100% 0, 100% 100%); }
+  .swipe-text { position: absolute; left: 942px; top: 117px; transform: translate(-50%, -50%) rotate(37.6deg);
+    font: 400 95px/1 'Anton', sans-serif; letter-spacing: 1px; color: var(--accent); white-space: nowrap; }
+
+  /* bottom block grows upward from the rule, so 2 or 3 headline lines both fit */
+  .block { position: absolute; left: 20px; right: 14px; bottom: 30px; display: flex; flex-direction: column; align-items: flex-start; }
+  .tag { background: #FFFFFF; color: #000; border-radius: 999px; padding: 6px 20px 4px;
+    font: 800 33px/1.1 'Archivo', sans-serif; letter-spacing: .09em; text-transform: uppercase; margin-bottom: 24px; }
+  .headline { margin-left: 9px; font: 400 var(--hl-size, 86px)/1.04 'Archivo Black', sans-serif; letter-spacing: var(--hl-ls, .045em);
+    text-transform: uppercase; color: #FFFFFF; }
+  .headline .line { display: block; white-space: nowrap; }
+  .headline em { font-style: normal; color: var(--accent); }
+  .sub { margin: 26px 0 0 9px; width: 930px; font: 500 17.5px/1.32 'Archivo', sans-serif; letter-spacing: .3em;
+    text-transform: uppercase; color: #FFFFFF; }
+  .rulerow { position: relative; width: 100%; height: 56px; margin-top: 4px; display: flex; align-items: center; }
+  .rulerow::before, .rulerow::after { content: ''; flex: 1; height: 4px; background: var(--accent); }
+  .credit { padding: 0 14px; font: 400 48px/1 'Pirata One', serif; color: #FFFFFF; white-space: nowrap; }
+  .rulerow.nocredit::after { display: none; }
+  /* WHITE version (the owner 11-17 "standard white template"): photo fades to white, black type, red stays the accent.
+     Same idea as headline-white.html for Langley. Turn on with "white": true. */
+  html.white, html.white body { background: #FFFFFF; }
+  html.white .fade { background: linear-gradient(to bottom, rgba(255,255,255,0) 44%, rgba(255,255,255,.5) 56%, rgba(255,255,255,.9) 66%, #FFF 72%); }
+  html.white .headline, html.white .sub, html.white .credit { color: #0A0A0A; }
+  html.white .sub { font-weight: 600; }
+  html.white .tag { background: #0A0A0A; color: #FFFFFF; }
+</style>
+</head>
+<body>
+<div class="post">
+  <div class="photo" id="photo"></div>
+  <div class="fade"></div>
+  <img class="logo" id="logo" alt="">
+  <div class="date" id="date"></div>
+  <div class="swipe" id="swipe-bg"></div>
+  <span class="swipe-text" id="swipe">SWIPE!</span>
+  <div class="block">
+    <div class="tag" id="tag"></div>
+    <h1 class="headline" id="headline"></h1>
+    <p class="sub" id="sub"></p>
+    <div class="rulerow" id="rulerow"><span class="credit" id="credit"></span></div>
+  </div>
+</div>
+<script>
+  const P = window.POST || {};
+  const $ = id => document.getElementById(id);
+  if (P.white) document.documentElement.classList.add('white');
+  if (P.accent) document.documentElement.style.setProperty('--accent', P.accent);
+  if (P.video_slot) { $('photo').remove(); document.documentElement.classList.add('hole'); }
+  else if (P.photo) $('photo').style.backgroundImage = `url("${P.photo}")`;
+  if (P.focus) $('photo').style.setProperty('--focus', P.focus);
+  $('logo').src = P.logo || '../assets/logo.png';
+  if (P.date_tag) { $('date').textContent = P.date_tag; if (P.date_light) $('date').classList.add('light'); } else $('date').remove();
+  if (P.swipe === false) ['swipe', 'swipe-bg'].forEach(id => $(id).remove());
+  if (P.tag) $('tag').textContent = P.tag; else $('tag').remove();
+  if (P.subhead) $('sub').textContent = P.subhead; else $('sub').remove();
+  if (P.credit) $('credit').textContent = P.credit; else { $('credit').remove(); $('rulerow').classList.add('nocredit'); }
+  for (const [k, v] of Object.entries(P.tune || {})) document.documentElement.style.setProperty('--' + k, v);
+  const h = $('headline');
+  h.innerHTML = (P.headline || []).map(l => `<span class="line">${l.replace(/\*(.+?)\*/g, '<em>$1</em>')}</span>`).join('');
+  document.fonts.ready.then(() => {
+    // shrink the headline only if a line would run past the right edge
+    let size = parseFloat(getComputedStyle(h).fontSize);
+    const widest = () => Math.max(...[...h.children].map(c => c.scrollWidth));
+    while (widest() > 1030 && size > 50) { size--; h.style.fontSize = size + 'px'; }
+    // more than 3 subhead lines: paint red so it can't slip through review
+    const s = $('sub'); if (s && s.scrollHeight > 3 * 17.5 * 1.32 + 4) s.style.background = '#FF0000';
+    document.body.dataset.ready = '1';
+  });
+</script>
+</body>
+</html>

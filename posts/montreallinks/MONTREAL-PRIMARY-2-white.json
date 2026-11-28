@@ -1,0 +1,15 @@
+{
+ "square": true,
+ "h": 1440,
+ "date": "2026-11-24",
+ "template": "tweet-card",
+ "name": "Montreallinks",
+ "handle": "linksmontreal",
+ "logo": "../assets/logo-montreallinks.png",
+ "text": "Votre nouvelle ici en phrases simples: ce qui s'est passé, où et quand\n\nUne ligne vide commence un deuxième court paragraphe.",
+ "photo": "../../photos/montreal/sample-skyline.jpg",
+ "photo_pos": "50% 50%",
+ "_how": "Copy to posts/montreallinks/<date>-<slug>.json, then: node render.mjs <file>. Same as Calgary PRIMARY-2 (tweet-card, 1080x1440). Render on the Mac (SF Pro).",
+ "_source": "Outlet, author, date, URL (required on every real post)",
+ "_photo_credit": "Wilfredor, Wikimedia Commons, CC0 (sample photo: Kondiaronk Belvedere)"
+}

@@ -1,0 +1,20 @@
+{
+ "square": true,
+ "date": "2026-11-24",
+ "template": "news-tag",
+ "logo": "../assets/logo-montreallinks.png",
+ "accent": "#AF1E2D",
+ "date_tag": "MAR 24 NOV",
+ "headline": [
+  "VOTRE TITRE ICI",
+  "AVEC LES *MOTS CLÉS*",
+  "EN *ROUGE MONTRÉAL*"
+ ],
+ "subhead": "Une ou deux phrases de détail en petites capitales espacées, jusqu'à trois lignes: ce qui s'est passé, où et quand, et ce que la police ou la ville a dit",
+ "credit": "Montreallinks",
+ "photo": "../../photos/montreal/sample-skyline.jpg",
+ "focus": "50% 40%",
+ "_how": "Copy to posts/montreallinks/<date>-<slug>.json, then: node render.mjs <file>. Same as Calgary PRIMARY-1 (news-tag). *word* = accent.",
+ "_source": "Outlet, author, date, URL (required on every real post)",
+ "_photo_credit": "Wilfredor, Wikimedia Commons, CC0 (sample photo: Kondiaronk Belvedere)"
+}

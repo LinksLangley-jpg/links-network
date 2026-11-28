@@ -1,0 +1,53 @@
+/* Shared Langley Links brand. Values measured from the original posts (see headline.html). */
+:root {
+  --teal: #6DE8E0;
+  --teal-deep: #0E3B3A;
+  --black: #000000;
+  --ink: #07100F;
+  --white: #FFFFFF;
+  --grey: #9AA7A6;
+  --w: 1080px;
+  --h: 1440px;
+  /* keep key content inside the middle 1080x1350 */
+  --safe: 45px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: var(--w); height: var(--h); background: var(--black); overflow: hidden; }
+.post { position: relative; width: var(--w); height: var(--h); overflow: hidden; background: var(--black); }
+
+.f-head { font-family: 'Archivo Black', sans-serif; font-weight: 400; text-transform: uppercase; }
+.f-tag  { font-family: 'Anton', sans-serif; font-weight: 400; text-transform: uppercase; }
+.f-body { font-family: 'Libre Baskerville', serif; }
+em { font-style: normal; color: var(--teal); }
+
+/* surfaces */
+.surface-glow {
+  background:
+    radial-gradient(900px 700px at 85% -10%, rgba(109,232,224,.16), transparent 60%),
+    radial-gradient(700px 600px at -10% 110%, rgba(109,232,224,.10), transparent 60%),
+    var(--ink);
+}
+.surface-grid {
+  background:
+    linear-gradient(rgba(109,232,224,.06) 1px, transparent 1px) 0 0 / 60px 60px,
+    linear-gradient(90deg, rgba(109,232,224,.06) 1px, transparent 1px) 0 0 / 60px 60px,
+    radial-gradient(900px 800px at 50% 0%, rgba(109,232,224,.14), transparent 65%),
+    var(--ink);
+}
+/* 3% film grain so flat black never looks cheap */
+.grain::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.photo { position: absolute; background-size: cover; background-position: var(--focus, center); }
+.frame { position: absolute; inset: 0; pointer-events: none; border-left: 2px solid var(--teal); border-right: 2px solid var(--teal); }
+
+/* small header used on text slides */
+.mast { position: absolute; top: calc(var(--safe) + 10px); left: 60px; right: 60px; display: flex; align-items: center; gap: 18px; }
+.mast img { width: 76px; height: 76px; }
+.mast .name { font: 400 34px/1 'Anton', sans-serif; letter-spacing: 3px; color: var(--white); }
+.mast .count { margin-left: auto; font: 400 34px/1 'Anton', sans-serif; letter-spacing: 2px; color: var(--teal); }
+
+.rule { height: 4px; background: var(--teal); }
+.source { font: 400 22px/1.4 'Libre Baskerville', serif; color: var(--grey); letter-spacing: .04em; }

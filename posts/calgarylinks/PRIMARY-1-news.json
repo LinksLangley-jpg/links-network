@@ -1,0 +1,16 @@
+{
+ "square": true,
+ "date": "2026-11-17",
+ "template": "news-tag",
+ "logo": "../assets/logo-calgarylinks.png",
+ "accent": "#D4082F",
+ "date_tag": "TUE NOV 17TH",
+ "headline": ["YOUR HEADLINE GOES", "HERE WITH *KEY WORDS*", "IN *CALGARY RED*"],
+ "subhead": "One or two sentences of detail in small spaced capitals, up to three lines, say what happened, where and when, and what police or the city said",
+ "credit": "Calgarylinks",
+ "photo": "../../photos/calgary/sample-bow-river-skyline.jpg",
+ "focus": "50% 40%",
+ "_how": "Copy to posts/calgarylinks/<date>-<slug>.json, then: node render.mjs <file>. headline = one entry per line, *word* = red. credit = the name on the red line (his Surrey post uses the source page name).",
+ "_source": "Outlet, author, date, URL (required on every real post)",
+ "_photo_credit": "CocoRoux, Wikimedia Commons, CC BY-SA 4.0 (sample photo)"
+}

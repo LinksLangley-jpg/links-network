@@ -1,0 +1,63 @@
+{
+ "calgarylinks": {
+  "city": "Calgary",
+  "province": "Alberta",
+  "lang": "en",
+  "tz": "America/Edmonton",
+  "slots": [
+   "11:30",
+   "18:30"
+  ],
+  "primary": "posts/calgarylinks/PRIMARY-1-news.json",
+  "photos": "photos/calgary/library",
+  "keywords": "Calgary, YYC, Calgarians, and the real community, road and venue names from the story (Deerfoot Trail, Beltline, Stampede Park ...)",
+  "feeds": [
+   "https://www.cbc.ca/webfeed/rss/rss-canada-calgary",
+   "https://globalnews.ca/calgary/feed/",
+   "https://newsroom.calgary.ca/feed/"
+  ],
+  "white": "posts/calgarylinks/PRIMARY-2-white.json",
+  "ctv": "Calgary"
+ },
+ "edmontonlinks": {
+  "city": "Edmonton",
+  "province": "Alberta",
+  "lang": "en",
+  "tz": "America/Edmonton",
+  "slots": [
+   "11:30",
+   "18:30"
+  ],
+  "primary": "posts/edmontonlinks/EDMONTON-PRIMARY-1-news.json",
+  "photos": "photos/edmonton/library",
+  "keywords": "Edmonton, YEG, Edmontonians, and the real neighbourhood, road and venue names from the story (Whyte Avenue, Anthony Henday, Rogers Place ...)",
+  "feeds": [
+   "https://www.cbc.ca/webfeed/rss/rss-canada-edmonton",
+   "https://globalnews.ca/edmonton/feed/"
+  ],
+  "white": "posts/edmontonlinks/EDMONTON-PRIMARY-2-white.json",
+  "ctv": "Edmonton"
+ },
+ "montreallinks": {
+  "city": "Montréal",
+  "province": "Québec",
+  "lang": "fr",
+  "tz": "America/Toronto",
+  "slots": [
+   "11:30",
+   "18:30"
+  ],
+  "primary": "posts/montreallinks/MONTREAL-PRIMARY-1-news.json",
+  "photos": "photos/montreal/library",
+  "keywords": "Montréal, MTL, Montréalais, et les vrais noms de quartiers, rues et lieux de la nouvelle (Plateau, Vieux-Montréal, Centre Bell ...)",
+  "feeds": [
+   "https://www.lapresse.ca/actualites/grand-montreal/rss",
+   "https://ici.radio-canada.ca/rss/4201",
+   "https://www.cbc.ca/webfeed/rss/rss-canada-montreal",
+   "https://globalnews.ca/montreal/feed/"
+  ],
+  "white": "posts/montreallinks/MONTREAL-PRIMARY-2-white.json",
+  "caption_accent": "#E23A48",
+  "ctv": "Montreal"
+ }
+}

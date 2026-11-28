@@ -1,0 +1,92 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  /* REEL version (1080x1920, 2026-11-03): same card, header pushed below Instagram's Reels top bar (y 300 also survives the
+     4:5 feed preview and 3:4 grid crop), a bold hook instead of the body text, and the video full-bleed to the bottom so IG's
+     white caption sits on video, not white. Render with "story_frame": true, "video_slot": true, "transparent": true.
+     Original note: 1080x1350 "tweet card", measured copy of the 604RAW post the owner downloaded for Vancouver Links (2026-11-02).
+     Source screenshot 1206px wide, every number below is the measured pixel x 0.8955 (1080/1206).
+     Font = SF Pro, Apple's system font, the one in his screenshot. headless Chrome on a Mac reaches it as system-ui (-apple-system falls back to Times there);
+     it is NOT on GitHub's Linux runner, so these posts must be rendered on the Mac.
+     Measured fit (2026-11-02): body = SF Pro 45.7px + 0.9px letter spacing, every line ends within 4px of the original.
+     The original handle shows a slashed zero SF Pro does not have (X's own font); no zero in @vancouverlinks, so no effect.
+     Fields: name, handle, logo, verified, text (blank line = new paragraph), photo, photo_pos,
+     inset (round photo top right), inset_pos */
+  :root { --h: 1920px; --ink: #000000; --muted: #454B50; }
+  /* SAFE ZONE (2026-11-04): a 9:16 reel on a 19.5:9 iPhone is zoomed to fill the screen, cutting ~98px off EACH side;
+     everything sits 120px in from both edges, and the header starts at y 240, under the Reels / Friends tabs. */
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1080px; height: var(--h); background: #FFFFFF; overflow: hidden; }
+  body { font-family: system-ui, -apple-system, sans-serif; color: var(--ink); position: relative;
+         -webkit-font-smoothing: antialiased; }
+  .avatar { position: absolute; left: 120px; top: 240px; width: 120px; height: 120px; border-radius: 50%; object-fit: cover; }
+  .name { position: absolute; left: 258px; top: 250px; font-weight: 700; font-size: 40.7px; letter-spacing: 0.8px; line-height: 1.2; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .badge { width: 36.8px; height: 36.8px; }
+  .handle { position: absolute; left: 260px; top: 299px; font-weight: 400; font-size: 42px; letter-spacing: 0.8px; line-height: 1.2; color: var(--muted); white-space: nowrap; }
+  .text { position: absolute; left: 120px; right: 120px; top: 418px; font-weight: 700; font-size: 62px; line-height: 76px; letter-spacing: 0.2px; white-space: pre-wrap; }
+  .media { position: absolute; left: 0; right: 0; top: 900px; bottom: 0; border-radius: 36px 36px 0 0; overflow: hidden; }
+  .media > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* video_slot: page goes see-through and the media box's white shadow paints everything except a rounded hole,
+     so tools/tweet-video.mjs (BOX=auto) can lay this PNG over a clip */
+  .media.slot { border-radius: 0 !important; overflow: visible; background: transparent; box-shadow: 0 0 0 3000px #FFFFFF; z-index: 0; }
+  .avatar, .name, .handle, .text { z-index: 1; }
+  .rank { color: #8A9096; font-weight: 600; }
+  /* flat_media (top 100, the owner 2026-11-15): square edge, video runs edge to edge with no curved top */
+  .flat .media { border-radius: 0; }
+  /* rank_style options (2026-11-13 mockups): eyebrow | pill | corner | progress; absent = inline grey "99/100" */
+  .eyebrow { display: block; font-size: 34px; line-height: 40px; letter-spacing: 4px; font-weight: 800; text-transform: uppercase; color: var(--rc); margin-bottom: 18px; }
+  .pill { display: inline-block; vertical-align: 6px; font-size: 34px; line-height: 34px; font-weight: 800; letter-spacing: 1px; color: #fff; background: var(--rc); border-radius: 99px; padding: 11px 22px; margin-right: 18px; }
+  .corner { position: absolute; right: 120px; top: 232px; text-align: right; z-index: 1; line-height: 1; }
+  .corner b { display: block; font-size: 112px; font-weight: 800; letter-spacing: -3px; color: var(--rc); }
+  .corner span { display: block; font-size: 26px; font-weight: 700; letter-spacing: 3px; color: #8A9096; margin-top: 6px; }
+  .prog { display: flex; align-items: center; gap: 22px; margin-bottom: 22px; font-size: 32px; line-height: 40px; font-weight: 800; letter-spacing: 1px; color: var(--rc); }
+  .prog i { flex: 1; height: 12px; border-radius: 8px; background: #E6E9EB; position: relative; overflow: hidden; }
+  .prog i::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--pct); background: var(--rc); border-radius: 8px; }
+  html.hole, html.hole body { background: transparent; }
+  .inset { position: absolute; right: 2px; top: 5.5px; width: 285px; height: 285px; border-radius: 50%; border: 2px solid #000; overflow: hidden; }
+  .inset img { width: 100%; height: 100%; object-fit: cover; display: block; }
+</style></head>
+<body>
+  <img class="avatar" id="logo" alt="">
+  <div class="name"><span id="name"></span><svg class="badge" id="badge" viewBox="0 0 24 24"><path fill="#4694EB" d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484z"/><path fill="#fff" d="M10.54 16.6 6.7 12.76l1.42-1.41 2.42 2.42 5.34-5.34 1.42 1.41z"/></svg></div>
+  <div class="handle" id="handle"></div>
+  <div class="text" id="text"></div>
+  <div class="media" id="media"><img id="photo" alt=""><div class="inset" id="inset"><img id="insetimg" alt=""></div></div>
+<script>
+  const P = window.POST || {};
+  document.getElementById('name').textContent = P.name || 'Vancouverlinks';
+  document.getElementById('handle').textContent = '@' + (P.handle || 'vancouverlinks');
+  document.getElementById('logo').src = P.logo || '../assets/logo-vancouverlinks.png';
+  if (P.verified === false) document.getElementById('badge').remove();
+  document.getElementById('text').textContent = P.text || '';
+  // rank (2026-11-12, top 100 countdown): muted "#99" before the hook; absent = unchanged
+  let extra = 0;   // px the rank adds above the hook, left out of the 3-line check
+  if (P.rank) { const T = document.getElementById('text'), st = P.rank_style; document.body.style.setProperty('--rc', P.rank_color || '#0A7F78');
+    if (st === 'eyebrow') { const e = document.createElement('div'); e.className = 'eyebrow'; e.textContent = 'No. ' + P.rank + ' of the 100 most viewed'; T.prepend(e); extra = 58; }
+    else if (st === 'pill') { const e = document.createElement('span'); e.className = 'pill'; e.textContent = '#' + P.rank; T.prepend(e); }
+    else if (st === 'corner') { const e = document.createElement('div'); e.className = 'corner'; e.innerHTML = '<b>#' + P.rank + '</b><span>OF 100</span>'; document.body.append(e); }
+    else if (st === 'progress') { const e = document.createElement('div'); e.className = 'prog'; e.innerHTML = '<span>#' + P.rank + '</span><i></i><span style="color:#8A9096">100</span>'; e.style.setProperty('--pct', Math.max(6, 101 - P.rank) + '%'); T.prepend(e); extra = 62; }
+    else { const r = document.createElement('span'); r.className = 'rank'; r.textContent = P.rank + '/100  '; T.prepend(r); } }
+  // eyebrow (2026-11-23, Master of Justice reel): free text in the rank eyebrow style (teal spaced caps) above the hook,
+  // e.g. "This Friday in Walnut Grove"; colour = eyebrow_color, else rank_color, else #0A7F78. Opt-in: absent = unchanged
+  if (P.eyebrow && !P.rank) { const e = document.createElement('div'); e.className = 'eyebrow'; e.textContent = P.eyebrow;
+    document.body.style.setProperty('--rc', P.eyebrow_color || P.rank_color || '#0A7F78'); document.getElementById('text').prepend(e); extra = 58; }
+  // text running into the photo paints red so it can't slip through review
+  // video sits 48px under the hook; a hook longer than 3 lines paints red
+  document.fonts.ready.then(() => { const t = document.getElementById('text'), m = document.getElementById('media');
+    if (m) m.style.top = (t.offsetTop + t.offsetHeight + 48) + 'px';
+    if (t.offsetHeight - extra > 3 * 76 + 2) t.style.background = '#FF0000'; });
+  if (P.flat_media) document.body.classList.add('flat');
+  // header_top (2026-11-25, top 100 as 3:4 feed carousel slides): a feed slide has no Reels tabs to clear, so the avatar moves
+  // from y 240 to header_top and the name, handle and hook move with it. Opt-in: absent = unchanged
+  if (P.header_top != null) { const d = P.header_top - 240;
+    for (const [s, t] of [['.avatar', 240], ['.name', 250], ['.handle', 299], ['.text', 418]]) document.querySelector(s).style.top = (t + d) + 'px'; }
+  const ph = document.getElementById('photo');
+  if (P.video_slot) { ph.remove(); document.getElementById('media').classList.add('slot'); document.documentElement.classList.add('hole'); }
+  else if (P.photo) { ph.src = P.photo; if (P.photo_pos) ph.style.objectPosition = P.photo_pos; }
+  else document.getElementById('media').remove();
+  const ins = document.getElementById('insetimg');
+  if (P.inset) { ins.src = P.inset; if (P.inset_pos) ins.style.objectPosition = P.inset_pos; }
+  else document.getElementById('inset').remove();
+</script>
+</body></html>

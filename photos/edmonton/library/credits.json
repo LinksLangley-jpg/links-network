@@ -1,0 +1,112 @@
+{
+ "skyline.jpg": {
+  "topic": "skyline",
+  "search": "Edmonton skyline",
+  "title": "File:Edmonton skyline from Nellie McClung Park (40028p).jpg",
+  "author": "Rhododendrites",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Edmonton_skyline_from_Nellie_McClung_Park_(40028p).jpg",
+  "credit": "Rhododendrites, Wikimedia Commons, CC BY-SA 4.0",
+  "desc": "Edmonton skyline over the river in autumn (general city news)"
+ },
+ "downtown.jpg": {
+  "topic": "downtown",
+  "search": "Jasper Avenue Edmonton",
+  "title": "File:Jasper Avenue and 101 Street at dusk, 11-16-2023.jpg",
+  "author": "TagaSanPedroAko",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Jasper_Avenue_and_101_Street_at_dusk,_11-16-2023.jpg",
+  "credit": "TagaSanPedroAko, Wikimedia Commons, CC BY-SA 4.0",
+  "desc": "Jasper Avenue downtown at dusk with a city bus (downtown, local business, transit)"
+ },
+ "river.jpg": {
+  "topic": "river",
+  "search": "North Saskatchewan River Edmonton",
+  "title": "File:North Saskatchewan river, Edmonton, Alberta.jpg",
+  "author": "Joli Rumi",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:North_Saskatchewan_river,_Edmonton,_Alberta.jpg",
+  "credit": "Joli Rumi, Wikimedia Commons, CC BY-SA 4.0",
+  "desc": "North Saskatchewan River valley (rivers, parks, nature)"
+ },
+ "police.jpg": {
+  "topic": "police",
+  "search": "Edmonton Police Service vehicle",
+  "title": "File:Edmonton Police Service vehicle on patrol.jpg",
+  "author": "Myke2020",
+  "license": "CC BY 2.5",
+  "source": "https://commons.wikimedia.org/wiki/File:Edmonton_Police_Service_vehicle_on_patrol.jpg",
+  "credit": "Myke2020, Wikimedia Commons, CC BY 2.5",
+  "desc": "Edmonton Police car driving on a city street, no incident (police, crime, arrests)"
+ },
+ "highway.jpg": {
+  "topic": "highway",
+  "search": "Anthony Henday Drive",
+  "title": "File:Anthony Henday Drive at Aurum Road Exit.jpg",
+  "author": "Kiyoteru Awaji",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Anthony_Henday_Drive_at_Aurum_Road_Exit.jpg",
+  "credit": "Kiyoteru Awaji, Wikimedia Commons, CC BY 4.0",
+  "desc": "Anthony Henday Drive with light traffic (roads, traffic, commuting, road work)"
+ },
+ "winter.jpg": {
+  "topic": "winter",
+  "search": "Edmonton winter street",
+  "title": "File:A street in Old Strathcona in winter, Edmonton, Alberta.jpg",
+  "author": "Joli Rumi",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:A_street_in_Old_Strathcona_in_winter,_Edmonton,_Alberta.jpg",
+  "credit": "Joli Rumi, Wikimedia Commons, CC BY-SA 4.0",
+  "desc": "Snow covered residential street (snow, cold, winter weather)"
+ },
+ "cityhall.jpg": {
+  "topic": "cityhall",
+  "search": "Edmonton City Hall",
+  "title": "File:Edmonton City Hall, Edmonton, Alberta, 2026-09-27 01.jpg",
+  "author": "Chris Woodrich",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Edmonton_City_Hall,_Edmonton,_Alberta,_2026-09-27_01.jpg",
+  "credit": "Chris Woodrich, Wikimedia Commons, CC BY-SA 4.0",
+  "desc": "Edmonton City Hall pyramid and clock tower (city council, city budget and decisions)"
+ },
+ "legislature.jpg": {
+  "topic": "legislature",
+  "search": "Alberta Legislature Building",
+  "title": "File:Alberta Legislature Building, Edmonton, Alberta, 2026-09-27 11.jpg",
+  "author": "Chris Woodrich",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Alberta_Legislature_Building,_Edmonton,_Alberta,_2026-09-27_11.jpg",
+  "credit": "Chris Woodrich, Wikimedia Commons, CC BY-SA 4.0",
+  "desc": "Alberta Legislature Building (provincial government, Alberta politics)"
+ },
+ "arena.jpg": {
+  "topic": "arena",
+  "search": "Rogers Place Edmonton",
+  "title": "File:Rogers Place, Edmonton, June 6, 2024.jpg",
+  "author": "D. Benjamin Miller",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Rogers_Place,_Edmonton,_June_6,_2024.jpg",
+  "credit": "D. Benjamin Miller, Wikimedia Commons, CC0",
+  "desc": "Rogers Place arena exterior (Oilers, concerts, big events)"
+ },
+ "whyte.jpg": {
+  "topic": "whyte",
+  "search": "Whyte Avenue Edmonton",
+  "title": "File:Whyte Avenue at 104 Street 01 11-04-2022.jpg",
+  "author": "TagaSanPedroAko",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Whyte_Avenue_at_104_Street_01_11-04-2022.jpg",
+  "credit": "TagaSanPedroAko, Wikimedia Commons, CC BY-SA 4.0",
+  "desc": "Whyte Avenue shops in Old Strathcona (local business, nightlife, events)"
+ },
+ "fire.jpg": {
+  "topic": "fire",
+  "search": "Edmonton Fire Rescue",
+  "title": "File:Edmonton Fire Rescue Service Ladder.jpg",
+  "author": "Matthew Boonstra",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Edmonton_Fire_Rescue_Service_Ladder.jpg",
+  "credit": "Matthew Boonstra, Wikimedia Commons, CC BY-SA 4.0",
+  "desc": "Edmonton Fire Rescue ladder truck parked on a street, calm, no fire (fire department, fire safety)"
+ }
+}
