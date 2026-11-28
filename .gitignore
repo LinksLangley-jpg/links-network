@@ -1,0 +1,8 @@
+# local only (private notes, keys, outputs)
+CLAUDE.md
+project_specs.md
+**/.secrets/
+out/
+*.bak*
+.DS_Store
+node_modules/
