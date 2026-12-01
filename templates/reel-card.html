@@ -73,9 +73,13 @@
     document.body.style.setProperty('--rc', P.eyebrow_color || P.rank_color || '#0A7F78'); document.getElementById('text').prepend(e); extra = 58; }
   // text running into the photo paints red so it can't slip through review
   // video sits 48px under the hook; a hook longer than 3 lines paints red
+  // fit (2026-12-01, network Reels: two-sentence hooks of 60 to 90 characters like @linksvancouver): a hook that runs past 3 lines
+  // steps the type down from 62px to no smaller than 50px until it fits; still too long = red. Opt-in: absent = unchanged
   document.fonts.ready.then(() => { const t = document.getElementById('text'), m = document.getElementById('media');
+    let lh = 76;
+    if (P.fit) for (let px = 62; px >= 50; px -= 2) { lh = Math.round(px * 76 / 62); t.style.fontSize = px + 'px'; t.style.lineHeight = lh + 'px'; if (t.offsetHeight - extra <= 3 * lh + 2) break; }
     if (m) m.style.top = (t.offsetTop + t.offsetHeight + 48) + 'px';
-    if (t.offsetHeight - extra > 3 * 76 + 2) t.style.background = '#FF0000'; });
+    if (t.offsetHeight - extra > 3 * lh + 2) t.style.background = '#FF0000'; });
   if (P.flat_media) document.body.classList.add('flat');
   // header_top (2026-11-25, top 100 as 3:4 feed carousel slides): a feed slide has no Reels tabs to clear, so the avatar moves
   // from y 240 to header_top and the name, handle and hook move with it. Opt-in: absent = unchanged

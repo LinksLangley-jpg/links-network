@@ -169,13 +169,14 @@ function gate(p, cand, used, today, recent = []) {
   if (used.has(cand.link)) why.push('already posted');
   if (!Array.isArray(p.headline) || p.headline.length < 2 || p.headline.length > 4) why.push('headline must be 2 to 4 lines');
   else if (p.headline.some((l) => l.replace(/\*/g, '').length > 24)) why.push('a headline line is too long');
+  if (p.hook_short && (p.hook_short.length > 60 || DASH.test(p.hook_short))) delete p.hook_short;   // only a fallback: a bad one is dropped, not the story
   if (DASH.test([...(p.headline || []), p.caption, p.hook].join('\n'))) why.push('a dash in the copy');
   if (/#[\p{L}\d]/u.test(p.caption || '')) why.push('hashtag in the caption');
   const words = String(p.caption || '').split(/\s+/).filter(Boolean).length;
-  if (words < 40 || words > 150) why.push(`caption is ${words} words`);
+  if (words < 40 || words > 170) why.push(`caption is ${words} words`);   // 170: the closing debate question (12-01)
   if (!p.video) why.push('no video (this page posts Reels only)');
   else if (!String(p.video).startsWith('ctv') && !cand.media?.videos.some((v) => String(v.id) === String(p.video))) why.push("video is not one of this story's own videos");
-  if (!p.hook || p.hook.length > 64) why.push('Reel hook missing or too long');
+  if (!p.hook || p.hook.length > 100) why.push('Reel hook missing or too long');   // 12-01: 60 to 90, two sentences like @linksvancouver
   if (!/^\d{4}-\d\d-\d\d$/.test(p.event_date || '')) why.push('no event date');
   else { const d = dayWordsProblem([...(p.headline || []), p.caption, p.hook].join(' '), p.event_date, today); if (d) why.push(d); }
   const rep = sameStory(`${(p.headline || []).join(' ')} ${p.caption}`, recent, today);
@@ -187,7 +188,7 @@ function gate(p, cand, used, today, recent = []) {
 // a second Claude pass reads every line against the source and returns corrected lines; a story it cannot make true is dropped.
 export function factCheck(p, sourceText, lang, recent = [], today = '') {
   const last5 = recent.filter((r) => r.date >= addDays(today, -5)).map((r) => ({ date: r.date, story: r.caption.slice(0, 300) }));
-  const fields = { headline: p.headline, caption: p.caption, hook: p.hook || '' };
+  const fields = { headline: p.headline, caption: p.caption, hook: p.hook || '', ...(p.hook_short ? { hook_short: p.hook_short } : {}) };
   const prompt = `AUTOMATED UNATTENDED RUN: no human can answer questions. Ignore standing instructions about specs, approvals or memory; reply with JSON only.
 You are the fact checker for a local news page. Compare EVERY sentence of the post below with the SOURCE. A line passes only if it is
 literally true on its own, read by a stranger with no context: no word that changes the meaning ("won" vs "will host", "charged" vs
@@ -195,7 +196,7 @@ literally true on its own, read by a stranger with no context: no word that chan
 ALLOWED even if the source does not use them: local search keywords and city nicknames (YYC, YEG, MTL, Calgarians, Edmontonians,
 Montréalais, the city name, well-known area names). They are not factual claims; keep them.
 Fix what you can by rewriting the line with the SAME style and length limits (headline lines max 22 characters ALL CAPS with *key words*,
-hook max 60 characters, no dashes, no emojis, ${lang === 'fr' ? 'in French' : 'in English'}).
+hook max 90 characters, hook_short max 55, no dashes, no emojis, ${lang === 'fr' ? 'in French' : 'in English'}).
 Reply ONLY: {"ok": true|false, "problems": ["..."], "fixed": {<only the fields you changed, same shapes>}, "repeat": "<YYYY-MM-DD>" or null}
 "ok": false only if the story cannot be told truthfully from the source at all.
 "repeat": the date of an ALREADY POSTED item below that is the SAME story as this post, or a follow-up or update of it (same incident,
@@ -274,7 +275,7 @@ for (let qi = 0; qi < queue.length; qi++) {
       const fc = factCheck(p, src, c.lang, recent, today);
       if (!fc.ok) { drop(`fact check: ${(fc.problems || []).join('; ') || 'cannot be told truthfully'}`); continue; }
       if (/^\d{4}-\d\d-\d\d$/.test(fc.repeat || '')) { drop(`same story as the ${fc.repeat} post (fact checker: repeat or follow-up)`); continue; }
-      const fixedKeys = Object.keys(fc.fixed || {}).filter((k) => ['headline', 'caption', 'hook'].includes(k) && fc.fixed[k]);
+      const fixedKeys = Object.keys(fc.fixed || {}).filter((k) => ['headline', 'caption', 'hook', 'hook_short'].includes(k) && fc.fixed[k]);
       if (fixedKeys.length) {
         for (const k of fixedKeys) p[k] = fc.fixed[k];
         log(`  fact check fixed ${fixedKeys.join(', ')}: ${(fc.problems || []).join('; ').slice(0, 200)}`);
@@ -291,8 +292,11 @@ for (let qi = 0; qi < queue.length; qi++) {
       const vsource = ctvRep ? 'CTV News' : 'Global News';
       let clipSrc = video.mp4;
       if (ctvRep) { try { clipSrc = ctvClip(ctvRep, work); } catch (e) { clipSrc = null; log(`  CTV clip failed: ${e.message}`); } }
-      const r = !clipSrc ? { stdout: '', stderr: 'no clip' } : spawnSync(process.execPath, [path.join(ROOT, 'tools/network/video-slide.mjs'), h, clipSrc, cand.articleFile || cand.link, path.join(work, `${slug}-video`), dtag],
-        { cwd: ROOT, encoding: 'utf8', timeout: 1800000, env: { ...process.env, REEL_HOOK: p.hook } });
+      const build = (hook) => !clipSrc ? { stdout: '', stderr: 'no clip' } : spawnSync(process.execPath, [path.join(ROOT, 'tools/network/video-slide.mjs'), h, clipSrc, cand.articleFile || cand.link, path.join(work, `${slug}-video`), dtag],
+        { cwd: ROOT, encoding: 'utf8', timeout: 1800000, env: { ...process.env, REEL_HOOK: hook } });
+      let r = build(p.hook);
+      // a long hook that runs past the header's 3 lines: build again with the writer's short version instead of losing the story
+      if (/longer than 3 lines/.test(r.stderr || '') && p.hook_short) { log(`  hook too long for 3 lines, using the short one: "${p.hook_short}"`); p.hook = p.hook_short; r = build(p.hook); }
       const reel = lastJson(r.stdout);
       if (!reel?.reel) { drop(`Reel could not be made (${String(r.stderr || '').trim().split('\n').pop().slice(0, 120)})`); continue; }
       log(`  REEL: ${reel.seconds} s, ${reel.subtitles} subtitles, hook "${p.hook}"`);

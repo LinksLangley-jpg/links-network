@@ -83,7 +83,7 @@ if (process.env.REEL_HOOK) {
   const white = JSON.parse(readFileSync(path.join(ROOT, city.white), 'utf8'));
   const slug = `${path.basename(work)}-reelframe`, frameJson = path.join(work, `${slug}.json`);
   writeFileSync(frameJson, JSON.stringify({ story_frame: true, date: 'reels', template: 'reel-card', video_slot: true, transparent: true,
-    name: white.name, handle: white.handle, logo: white.logo, text: process.env.REEL_HOOK }, null, 1));
+    name: white.name, handle: white.handle, logo: white.logo, text: process.env.REEL_HOOK, fit: true }, null, 1));   // fit: long hooks step the type down (12-01)
   execFileSync('node', [path.join(ROOT, 'render.mjs'), frameJson], { cwd: ROOT, timeout: 180000, stdio: 'ignore' });
   const frame = path.join(ROOT, 'out', 'reels', slug, 'slide-1-9x16.png');
   if (!existsSync(frame)) fail('reel frame render failed');
