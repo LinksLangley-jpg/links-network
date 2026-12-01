@@ -1,4 +1,7 @@
 // Links network daily news posts: Calgary, Edmonton, Montreal (spec: project_specs.md "Links network automation" v2).
+// 12-01 REELS ONLY (the owner: "i no longer want posts getting posted. i just want reels for these pages"): a story without its own
+// footage, or whose Reel cannot be made, is dropped; no photo carousels. NO REPEATS: network/<h>/recent.json = what each page posted
+// in the last 14 days; the writer sees the last 5 days and gate() drops a story whose words overlap one of them (sameStory).
 // Free: the writer is Claude Code on the owner's own plan (claude -p), posting goes through the poster (poster/).
 //   node tools/network/daily.mjs                 -> every city, PREVIEW ONLY: writes, checks, renders, emails. Posts nothing.
 //   node tools/network/daily.mjs --live          -> also schedules every CONNECTED page (Facebook + Instagram via the poster)
@@ -27,11 +30,6 @@ const handles = Object.keys(cities).filter((h) => !only || only.includes(h));
 const { unixAt } = await import(path.join(POSTER, 'lib.mjs'));
 const { articleMedia } = await import(path.join(ROOT, 'tools/network/media.mjs'));
 const { ctvReports, ctvClip } = await import(path.join(ROOT, 'tools/network/ctv.mjs'));
-// where to aim a photo inside the white card's media box (Apple Vision: faces first, else what draws the eye)
-const focusPos = (f) => { try { const j = JSON.parse(execFileSync(path.join(ROOT, 'tools/network/bin/focus'), [f], { encoding: 'utf8', timeout: 60000 }));
-  const b = j.faces?.length ? j.faces : [j.salient]; const x0 = Math.min(...b.map((q) => q[0])), x1 = Math.max(...b.map((q) => q[0] + q[2]));
-  const y0 = Math.min(...b.map((q) => q[1])), y1 = Math.max(...b.map((q) => q[1] + q[3]));
-  return `${Math.round((x0 + x1) * 50)}% ${Math.round((y0 + y1) * 50)}%`; } catch { return '50% 50%'; } };
 const lastJson = (out) => { try { return JSON.parse(String(out || '').trim().split('\n').pop()); } catch { return null; } };
 
 // Times via macOS `date` (Node's bundled zones are stale for B.C., see poster/lib.mjs)
@@ -67,6 +65,31 @@ export function dayWordsProblem(text, eventDate, today) {
   if (TODAY_WORDS.test(text) && eventDate !== today) return `says "today" but the event was ${eventDate}`;
   if (YESTERDAY_WORDS.test(text) && eventDate !== addDays(today, -1)) return `says "yesterday" but the event was ${eventDate}`;
   return null;
+}
+
+// SAME STORY CHECK (12-01: Montreal's NDG crash went out 11-30 and again 12-01 from a second clip, Calgary's UCP vote and water main
+// twice): share of the distinctive words (5+ letters, accents folded, common words out) the new post has in common with a post from
+// the last 5 days. Measured on the live captions 11-24 to 12-01: real repeats 0.29 to 0.53, different stories 0.16 or less.
+const STOP = new Set(`about after again against along also although among another because been before being below between both could
+during either every first found further having here however including itself later least little might never other others ought shall
+should since still their theirs them themselves there these thing those though three through under until upon were what when where
+whether which while whose with within without would years people police calgary calgarians edmonton edmontonians montreal montrealais
+alberta albertans quebec city says said today saturday sunday monday tuesday wednesday thursday friday morning evening night week
+weekend photo video news avec dans pour mais plus selon leurs elles depuis avant apres aussi entre comme cette encore leur sont etait
+etre dont lors fait faire trois quatre samedi dimanche lundi mardi mercredi jeudi vendredi matin ville`.split(/\s+/));
+const fold = (s) => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const keyWords = (s) => new Set((fold(s).match(/[a-z0-9]+/g) || []).filter((w) => w.length >= 5 && !STOP.has(w)));
+export const SAME_STORY = 0.25;
+export function sameStory(text, recent, today, days = 5) {
+  const A = keyWords(text); let best = null;
+  for (const r of recent) {
+    if (r.date < addDays(today, -days) || r.date > today) continue;
+    const B = keyWords(`${r.headline} ${r.caption}`);
+    if (Math.min(A.size, B.size) < 8) continue;
+    const score = [...A].filter((w) => B.has(w)).length / Math.min(A.size, B.size);
+    if (score >= SAME_STORY && (!best || score > best.score)) best = { ...r, score: Math.round(score * 100) / 100 };
+  }
+  return best;
 }
 
 const decode = (s = '') => s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/<[^>]+>/g, ' ')
@@ -111,21 +134,23 @@ async function candidates(c, used) {
       x.media = { images: m.images, videos: m.videos.filter((v) => v.uploaded && Math.abs(Date.parse(v.uploaded) - pub) < 3 * 864e5 && Date.now() - Date.parse(v.uploaded) < 3 * 864e5) };
     } catch { x.media = { images: [], videos: [] }; }
   }));
-  const ok = list.filter((x) => x.media.images.length);
-  log(`  ${ok.length} of ${list.length} stories have a real photo, ${ok.filter((x) => x.media.videos.length).length} have their own video`);
-  return ok.map((x, i) => ({ id: i + 1, ...x }));
+  // Reels only (12-01): every story stays in the list, with or without a photo, because a CTV report can be the footage for it
+  log(`  ${list.length} stories, ${list.filter((x) => x.media.videos.length).length} have their own video`);
+  return list.map((x, i) => ({ id: i + 1, ...x }));
 }
 
-function write(h, c, today, cands, ctv = []) {
+function write(h, c, today, cands, ctv = [], recent = []) {
+  const last5 = recent.filter((r) => r.date >= addDays(today, -5)).map((r) => ({ date: r.date, headline: r.headline, story: r.caption.slice(0, 400) }));
   const prompt = 'AUTOMATED UNATTENDED RUN: no human is watching and nobody can answer questions. Ignore any standing instructions about specs, ' +
     'approvals, project files, memory or asking first; do only the task below and end with the JSON.\n\n' +
     readFileSync(path.join(ROOT, 'tools/network/prompt.md'), 'utf8')
       .replaceAll('{{HANDLE}}', h).replaceAll('{{CITY}}', c.city).replaceAll('{{PROVINCE}}', c.province).replaceAll('{{TODAY}}', `${longDate(today)} (${today})`).replaceAll('{{YESTERDAY}}', `${LONG_EN[weekday(addDays(today, -1))]} ${addDays(today, -1)}`)
-      .replaceAll('{{LANG_NAME}}', c.lang === 'fr' ? 'French (Québec), every headline, subhead and caption' : 'English')
+      .replaceAll('{{LANG_NAME}}', c.lang === 'fr' ? 'French (Québec), every headline, hook and caption' : 'English')
       .replaceAll('{{COUNT}}', String(COUNT)).replaceAll('{{KEYWORDS}}', c.keywords)
       .replaceAll('{{CTV}}', ctv.length ? JSON.stringify(ctv.map((r) => ({ id: r.id, aired: r.aired, title: r.title, summary: r.summary, seconds: Math.round(r.end - r.start), transcript: r.text })), null, 1) : '(none today)')
-      .replaceAll('{{CANDIDATES}}', JSON.stringify(cands.map(({ media, ...x }) => ({ ...x, photos: media.images.length,
-        videos: media.videos.map((v) => ({ id: v.id, title: v.title, aired: v.uploaded.slice(0, 10) })) })), null, 1));
+      .replaceAll('{{CANDIDATES}}', JSON.stringify(cands.map(({ media, ...x }) => ({ ...x,
+        videos: media.videos.map((v) => ({ id: v.id, title: v.title, aired: v.uploaded.slice(0, 10) })) })), null, 1))
+      .replaceAll('{{RECENT}}', last5.length ? JSON.stringify(last5, null, 1) : '(nothing yet)');
   const cwd = path.join(os.tmpdir(), `links-writer-${h}`); mkdirSync(cwd, { recursive: true });
   const r = spawnSync(CLAUDE, ['-p', prompt, '--output-format', 'json', '--model', MODEL, '--allowedTools', 'WebFetch', '--max-turns', '30'],
     { cwd, encoding: 'utf8', timeout: Number(process.env.WRITER_TIMEOUT_MS) || 20 * 60 * 1000, maxBuffer: 50e6 });
@@ -136,7 +161,7 @@ function write(h, c, today, cands, ctv = []) {
   return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
 }
 
-function gate(p, cand, used, today) {
+function gate(p, cand, used, today, recent = []) {
   const why = [];
   if (!cand) return ['picked a story that is not in the list'];
   if (p.source?.url && !String(cand.id).startsWith('ctv') && p.source.url.split('?')[0] !== cand.link) why.push('source link does not match the story');
@@ -144,23 +169,25 @@ function gate(p, cand, used, today) {
   if (used.has(cand.link)) why.push('already posted');
   if (!Array.isArray(p.headline) || p.headline.length < 2 || p.headline.length > 4) why.push('headline must be 2 to 4 lines');
   else if (p.headline.some((l) => l.replace(/\*/g, '').length > 24)) why.push('a headline line is too long');
-  if (DASH.test([...(p.headline || []), p.subhead, p.caption, p.card_text].join('\n'))) why.push('a dash in the copy');
+  if (DASH.test([...(p.headline || []), p.caption, p.hook].join('\n'))) why.push('a dash in the copy');
   if (/#[\p{L}\d]/u.test(p.caption || '')) why.push('hashtag in the caption');
-  if (!p.subhead || p.subhead.length > 200) why.push('subhead missing or too long');
   const words = String(p.caption || '').split(/\s+/).filter(Boolean).length;
   if (words < 40 || words > 150) why.push(`caption is ${words} words`);
-  if (!p.card_text || p.card_text.length > 200) why.push('white card text missing or too long');
-  if (p.video && p.hook && (p.hook.length > 64 || DASH.test(p.hook))) p.hook = '';   // a bad hook only costs the Reel: the story stays a carousel
-  if (p.video && !String(p.video).startsWith('ctv') && !cand.media?.videos.some((v) => String(v.id) === String(p.video))) why.push("video is not one of this story's own videos");
+  if (!p.video) why.push('no video (this page posts Reels only)');
+  else if (!String(p.video).startsWith('ctv') && !cand.media?.videos.some((v) => String(v.id) === String(p.video))) why.push("video is not one of this story's own videos");
+  if (!p.hook || p.hook.length > 64) why.push('Reel hook missing or too long');
   if (!/^\d{4}-\d\d-\d\d$/.test(p.event_date || '')) why.push('no event date');
-  else { const d = dayWordsProblem([...(p.headline || []), p.subhead, p.caption, p.card_text].join(' '), p.event_date, today); if (d) why.push(d); }
+  else { const d = dayWordsProblem([...(p.headline || []), p.caption, p.hook].join(' '), p.event_date, today); if (d) why.push(d); }
+  const rep = sameStory(`${(p.headline || []).join(' ')} ${p.caption}`, recent, today);
+  if (rep) why.push(`same story as the ${rep.date} post "${rep.headline.slice(0, 60)}" (overlap ${rep.score})`);
   return why;
 }
 
 // FACT CHECK (11-26, the owner: "I want these pages to run themselves"; the Grey Cup hook said "won" when Edmonton will HOST):
 // a second Claude pass reads every line against the source and returns corrected lines; a story it cannot make true is dropped.
-export function factCheck(p, sourceText, lang) {
-  const fields = { headline: p.headline, subhead: p.subhead, caption: p.caption, card_text: p.card_text, hook: p.hook || '' };
+export function factCheck(p, sourceText, lang, recent = [], today = '') {
+  const last5 = recent.filter((r) => r.date >= addDays(today, -5)).map((r) => ({ date: r.date, story: r.caption.slice(0, 300) }));
+  const fields = { headline: p.headline, caption: p.caption, hook: p.hook || '' };
   const prompt = `AUTOMATED UNATTENDED RUN: no human can answer questions. Ignore standing instructions about specs, approvals or memory; reply with JSON only.
 You are the fact checker for a local news page. Compare EVERY sentence of the post below with the SOURCE. A line passes only if it is
 literally true on its own, read by a stranger with no context: no word that changes the meaning ("won" vs "will host", "charged" vs
@@ -168,9 +195,13 @@ literally true on its own, read by a stranger with no context: no word that chan
 ALLOWED even if the source does not use them: local search keywords and city nicknames (YYC, YEG, MTL, Calgarians, Edmontonians,
 Montréalais, the city name, well-known area names). They are not factual claims; keep them.
 Fix what you can by rewriting the line with the SAME style and length limits (headline lines max 22 characters ALL CAPS with *key words*,
-hook max 60 characters, card_text max 170 characters, no dashes, no emojis, ${lang === 'fr' ? 'in French' : 'in English'}).
-Reply ONLY: {"ok": true|false, "problems": ["..."], "fixed": {<only the fields you changed, same shapes>}}
+hook max 60 characters, no dashes, no emojis, ${lang === 'fr' ? 'in French' : 'in English'}).
+Reply ONLY: {"ok": true|false, "problems": ["..."], "fixed": {<only the fields you changed, same shapes>}, "repeat": "<YYYY-MM-DD>" or null}
 "ok": false only if the story cannot be told truthfully from the source at all.
+"repeat": the date of an ALREADY POSTED item below that is the SAME story as this post, or a follow-up or update of it (same incident,
+same project or construction work, same meeting or vote, same court case, same crash or fire), else null. Different events that
+only share a topic word (two different crashes, two different council items) are not repeats.
+ALREADY POSTED on this page: ${last5.length ? JSON.stringify(last5) : '(nothing)'}
 SOURCE: ${String(sourceText || '').slice(0, 6000)}
 POST: ${JSON.stringify(fields)}`;
   const r = spawnSync(CLAUDE, ['-p', prompt, '--output-format', 'json', '--model', MODEL, '--max-turns', '2'], { cwd: os.tmpdir(), encoding: 'utf8', timeout: 600000, maxBuffer: 50e6 });
@@ -209,26 +240,23 @@ for (let qi = 0; qi < queue.length; qi++) {
   try {
     const usedFile = path.join(ROOT, 'network', h, 'used.json');
     const used = new Set(existsSync(usedFile) ? JSON.parse(readFileSync(usedFile, 'utf8')) : []);
-    const photos = JSON.parse(readFileSync(path.join(ROOT, c.photos, 'credits.json'), 'utf8'));
+    const recentFile = path.join(ROOT, 'network', h, 'recent.json');
+    const recent = existsSync(recentFile) ? JSON.parse(readFileSync(recentFile, 'utf8')) : [];
     const work = path.join(ROOT, 'out', today, 'network', h); mkdirSync(work, { recursive: true });
     let cands, picked, ctv = [];
     if (REUSE && existsSync(path.join(work, 'writer.json'))) {
       ({ cands, picked, ctv = [] } = JSON.parse(readFileSync(path.join(work, 'writer.json'), 'utf8'))); log('  reusing writer.json');
     } else {
       cands = await candidates(c, used);
-      if (!cands.length) { res.status = 'no new local stories in the last 30 hours'; log(`  ${res.status}`); continue; }
       try { ctv = await ctvReports(c, today, work); log(`  CTV clips: ${ctv.length}${ctv[0] ? ` (newest: ${ctv[0].title})` : ''}`); }
       catch (e) { log(`  CTV clips not used: ${String(e.message).slice(0, 120)}`); }
+      if (!ctv.length && !cands.some((x) => x.media.videos.length)) { res.status = 'no footage today (no CTV report, no story video), so no Reel'; log(`  ${res.status}`); continue; }
       log(`  ${cands.length} candidates, writer (${MODEL}) running...`);
-      const t0 = Date.now(); picked = write(h, c, today, cands, ctv);
+      const t0 = Date.now(); picked = write(h, c, today, cands, ctv, recent);
       log(`  writer done in ${Math.round((Date.now() - t0) / 1000)} s: ${picked.posts?.length || 0} post(s)`);
       writeFileSync(path.join(work, 'writer.json'), JSON.stringify({ cands, picked, ctv }, null, 1));
     }
-    const primary = JSON.parse(readFileSync(path.join(ROOT, c.primary), 'utf8'));
-    const postDir = path.join(ROOT, 'posts', h, 'daily'); mkdirSync(postDir, { recursive: true });
-    const white = JSON.parse(readFileSync(path.join(ROOT, c.white), 'utf8'));
-    const photoDir = path.join(ROOT, path.dirname(c.photos), 'news'); mkdirSync(photoDir, { recursive: true });
-    const fr = c.lang === 'fr', py = '/usr/bin/python3';
+    const fr = c.lang === 'fr';
     for (const p of picked.posts || []) {
       let cand = cands.find((x) => x.id === Number(p.candidate));
       // a CTV newscast report picked as the story itself (the owner 11-25: footage = Reels): facts from its transcript, always a Reel
@@ -240,86 +268,36 @@ for (let qi = 0; qi < queue.length; qi++) {
         p.video = ctvStory.id; if (p.source) p.source.url = link;
       }
       const drop = (w) => { res.dropped.push({ headline: (p.headline || []).join(' ').replace(/\*/g, ''), url: cand?.link, why: [].concat(w) }); log(`  DROPPED "${(p.headline || []).join(' ')}": ${[].concat(w).join('; ')}`); };
-      let why = gate(p, cand, used, today);
+      let why = gate(p, cand, used, today, recent);
       if (why.length) { drop(why); continue; }
       const src = cand.articleFile && existsSync(cand.articleFile) ? readFileSync(cand.articleFile, 'utf8') : `${cand.title}\n${cand.text || cand.summary || ''}`;
-      const fc = factCheck(p, src, c.lang);
+      const fc = factCheck(p, src, c.lang, recent, today);
       if (!fc.ok) { drop(`fact check: ${(fc.problems || []).join('; ') || 'cannot be told truthfully'}`); continue; }
-      const fixedKeys = Object.keys(fc.fixed || {}).filter((k) => ['headline', 'subhead', 'caption', 'card_text', 'hook'].includes(k) && fc.fixed[k]);
+      if (/^\d{4}-\d\d-\d\d$/.test(fc.repeat || '')) { drop(`same story as the ${fc.repeat} post (fact checker: repeat or follow-up)`); continue; }
+      const fixedKeys = Object.keys(fc.fixed || {}).filter((k) => ['headline', 'caption', 'hook'].includes(k) && fc.fixed[k]);
       if (fixedKeys.length) {
         for (const k of fixedKeys) p[k] = fc.fixed[k];
         log(`  fact check fixed ${fixedKeys.join(', ')}: ${(fc.problems || []).join('; ').slice(0, 200)}`);
-        why = gate(p, cand, used, today);   // the fixed lines must still pass every rule
+        why = gate(p, cand, used, today, recent);   // the fixed lines must still pass every rule
         if (why.length) { drop(['after fact check', ...why]); continue; }
       }
       const n = res.posts.length + 1, slug = `${today}-${h}-${n}`, dtag = dateTag(today, c.lang);
-      // SLIDE 1: news-tag cover with the story's own photo, cropped 4:5 around the subject, sharp enough or the next photo
-      let cover = null;
-      for (const [k, im] of cand.media.images.entries()) {
-        const j = lastJson(spawnSync(py, [path.join(ROOT, 'tools/network/cover-photo.py'), im.url, path.join(photoDir, `${slug}-cover${k}.jpg`)], { encoding: 'utf8', timeout: 120000 }).stdout);
-        if (j?.ok) { cover = { ...j, credit: im.credit, k }; break; }
-      }
-      if (!cover && !ctvStory) { drop('no real photo sharp enough for the cover'); continue; }
       const sourceLine = `${p.source?.outlet || cand.outlet}, ${p.source?.author || 'Staff'}, ${cand.published}, ${cand.link}`;
-      let png = null;
-      if (cover) {   // a CTV report story has no article photo: it is a Reel only
-        const postFile = path.join(postDir, `${slug}.json`);
-        const post = { ...primary, date: today, date_tag: dtag, headline: p.headline, subhead: p.subhead,
-          photo: path.relative(postDir, cover.file), focus: '50% 50%', // SWIPE! stays on (the owner 11-24: "they should all have the swipe")
-          _source: sourceLine, _photo_credit: cover.credit, _why: p.why, _generated: 'tools/network/daily.mjs' };
-        delete post._how;
-        writeFileSync(postFile, JSON.stringify(post, null, 1));
-        execFileSync(process.execPath, [path.join(ROOT, 'render.mjs'), postFile], { cwd: ROOT, stdio: 'ignore', timeout: 180000 });
-        png = path.join(ROOT, 'out', today, slug, 'slide-1-4x5.png');
-        if (!existsSync(png)) throw new Error(`render made no image for ${slug}`);
-      }
-      // SLIDE 2: the story's own video (whole, blurred background, spoken subtitles) or the white card with a real photo
-      let slide2 = null, still = null, videoUsed = false, cardCredit = cover?.credit;
-      // A story with its OWN video becomes a REEL (Vancouverlinks format, the owner 11-25): reel-card hook header, the video whole, subtitles at
-      // the bottom in the city colour. Instagram Reel + Facebook Reel at the slot time (the Worker, "fb": true). REELS=0 turns this off.
+      // THE REEL (Vancouverlinks format, the owner 11-25): reel-card hook header, the story's own video whole, subtitles at the bottom in
+      // the city colour. Instagram Reel + Facebook Reel at the slot time (the Worker, "fb": true). Reels only since 12-01: no Reel = dropped.
       const ctvRep = String(p.video || '').startsWith('ctv') ? ctv.find((x) => x.id === p.video) : null;
-      const video = ctvRep ? { ctv: ctvRep } : (p.video && cand.media.videos.find((v) => String(v.id) === String(p.video)));
+      const video = ctvRep ? { ctv: ctvRep } : cand.media.videos.find((v) => String(v.id) === String(p.video));
+      if (!video) { drop('its video is not in the list'); continue; }
       const vsource = ctvRep ? 'CTV News' : 'Global News';
-      let reel = null;
-      if (video && p.hook && process.env.REELS !== '0') {
-        let clipSrc = video.mp4;
-        if (ctvRep) { try { clipSrc = ctvClip(ctvRep, work); } catch (e) { clipSrc = null; log(`  CTV clip failed: ${e.message}`); } }
-        const r = !clipSrc ? { stdout: '', stderr: 'no clip' } : spawnSync(process.execPath, [path.join(ROOT, 'tools/network/video-slide.mjs'), h, clipSrc, cand.articleFile || cand.link, path.join(work, `${slug}-video`), dtag],
-          { cwd: ROOT, encoding: 'utf8', timeout: 1800000, env: { ...process.env, REEL_HOOK: p.hook } });
-        const j = lastJson(r.stdout);
-        if (j?.reel) { reel = j; log(`  REEL: ${j.seconds} s, ${j.subtitles} subtitles, hook "${p.hook}"`); }
-        else log(`  reel not made (${String(r.stderr || '').trim().split('\n').pop()}), carousel instead`);
-      }
-      // video as carousel slide 2 waits for the Worker deploy (VIDEO=1 turns it on)
-      if (!reel && video && !ctvRep && process.env.VIDEO === '1') {
-        const r = spawnSync(process.execPath, [path.join(ROOT, 'tools/network/video-slide.mjs'), h, video.mp4, cand.link, path.join(work, `${slug}-video`), dtag,
-          fr ? 'VIDÉO : GLOBAL NEWS' : 'VIDEO: GLOBAL NEWS'], { cwd: ROOT, encoding: 'utf8', timeout: 1800000 });
-        const j = lastJson(r.stdout);
-        if (j?.file) { slide2 = j.file; still = j.still; videoUsed = true; log(`  video slide: ${j.seconds} s, ${j.subtitles} subtitles`); }
-        else log(`  video not used (${String(r.stderr || '').trim().split('\n').pop()}), white card instead`);
-      }
-      if (ctvStory && !reel) { drop('CTV story but its Reel could not be made'); continue; }
-      if (!slide2 && !reel) {
-        let whole = cover.whole;   // a second real photo when the article has one, else the cover photo shown whole
-        for (const [k, im] of cand.media.images.entries()) {
-          if (k === cover.k) continue;
-          const j = lastJson(spawnSync(py, [path.join(ROOT, 'tools/network/cover-photo.py'), im.url, path.join(photoDir, `${slug}-card${k}.jpg`), '--min', '480'], { encoding: 'utf8', timeout: 120000 }).stdout);
-          if (j?.ok) { whole = j.whole; cardCredit = im.credit; break; }
-        }
-        const cardFile = path.join(postDir, `${slug}-card.json`);
-        const card = { ...white, square: true, h: 1350, date: today, text: p.card_text, photo: path.relative(postDir, whole), photo_pos: focusPos(whole),
-          _source: sourceLine, _photo_credit: cardCredit };
-        delete card._how;
-        writeFileSync(cardFile, JSON.stringify(card, null, 1));
-        execFileSync(process.execPath, [path.join(ROOT, 'render.mjs'), cardFile], { cwd: ROOT, stdio: 'ignore', timeout: 180000 });
-        slide2 = still = path.join(ROOT, 'out', today, `${slug}-card`, 'slide-1-4x5.png');
-        if (!existsSync(slide2)) throw new Error(`render made no white card for ${slug}`);
-      }
-      const credits = [...new Set([cover?.credit, cardCredit].filter(Boolean))].map((x) => (fr ? 'Photo : ' : 'Photo: ') + x.replace(/^photo\s*:\s*/i, ''));
-      if (videoUsed) credits.push(fr ? 'Vidéo : Global News' : 'Video: Global News');
-      if (reel) credits.splice(0, credits.length, (fr ? 'Vidéo : ' : 'Video: ') + vsource);
-      const caption = `${p.caption.trim()}\n\n${credits.join('\n')}`;
-      writeFileSync(path.join(path.dirname(png || reel.file), 'caption.txt'), caption + '\n');
+      let clipSrc = video.mp4;
+      if (ctvRep) { try { clipSrc = ctvClip(ctvRep, work); } catch (e) { clipSrc = null; log(`  CTV clip failed: ${e.message}`); } }
+      const r = !clipSrc ? { stdout: '', stderr: 'no clip' } : spawnSync(process.execPath, [path.join(ROOT, 'tools/network/video-slide.mjs'), h, clipSrc, cand.articleFile || cand.link, path.join(work, `${slug}-video`), dtag],
+        { cwd: ROOT, encoding: 'utf8', timeout: 1800000, env: { ...process.env, REEL_HOOK: p.hook } });
+      const reel = lastJson(r.stdout);
+      if (!reel?.reel) { drop(`Reel could not be made (${String(r.stderr || '').trim().split('\n').pop().slice(0, 120)})`); continue; }
+      log(`  REEL: ${reel.seconds} s, ${reel.subtitles} subtitles, hook "${p.hook}"`);
+      const caption = `${p.caption.trim()}\n\n${fr ? 'Vidéo : ' : 'Video: '}${vsource}`;
+      writeFileSync(path.join(path.dirname(reel.file), 'caption.txt'), caption + '\n');
       // slot time in the city's clock; a slot that is under 25 minutes away moves to 25 minutes from now
       // and posts on one page stay at least an hour apart
       let at = `${today}T${c.slots[n - 1]}`;
@@ -327,10 +305,10 @@ for (let qi = 0; qi < queue.length; qi++) {
       const soon = Math.max(Date.now() / 1000 + 25 * 60, prev);
       if (unixAt(at, c.tz) < soon) at = tzdate(c.tz, '+%Y-%m-%dT%H:%M', Math.ceil(soon / 300) * 300);
       if (!at.startsWith(today)) { drop(`too late to post today (would land ${at}) and its date tag says ${today}`); continue; }
-      res.posts.push({ id: slug, at, png: png || reel.still, ...(reel ? { reel: true, slide2: reel.file, still: reel.still, video: true, files: [reel.file] }
-        : { slide2, still, video: videoUsed, files: [png, slide2], fb_files: [png, still] }), caption,
-        headline: p.headline.join(' ').replace(/\*/g, ''), source: sourceLine, url: cand.link, photo_credit: cover?.credit || vsource });
-      log(`  OK ${slug} at ${at}: ${res.posts.at(-1).headline} (${reel ? 'REEL' : `carousel, slide 2: ${videoUsed ? 'video' : 'white card'}`})`);
+      res.posts.push({ id: slug, at, png: reel.still, reel: true, slide2: reel.file, still: reel.still, video: true, files: [reel.file], caption,
+        headline: p.headline.join(' ').replace(/\*/g, ''), source: sourceLine, url: cand.link, photo_credit: vsource, story: p.caption.trim() });
+      recent.push({ date: today, headline: res.posts.at(-1).headline, caption: p.caption.trim() });   // post 2 can never be post 1 again
+      log(`  OK ${slug} at ${at}: ${res.posts.at(-1).headline} (REEL)`);
     }
     // schedule for the poster
     const conn = connection(h);
@@ -338,13 +316,13 @@ for (let qi = 0; qi < queue.length; qi++) {
     if (!res.posts.length) { res.status = 'nothing to post'; continue; }
     const schedDir = path.join(conn.dir, 'out/schedule'); mkdirSync(schedDir, { recursive: true });
     writeFileSync(path.join(schedDir, 'schedule.json'), JSON.stringify({ client: h, tz: c.tz,
-      posts: res.posts.map((p) => p.reel ? { id: p.id, date: today, at: p.at, type: 'reel', fb: true, thumb: 1500, caption: p.caption, files: p.files }
-        : { id: p.id, date: today, at: p.at, type: 'carousel', caption: p.caption, files: p.files, fb_files: p.fb_files }) }, null, 1));
+      posts: res.posts.map((p) => ({ id: p.id, date: today, at: p.at, type: 'reel', fb: true, thumb: 1500, caption: p.caption, files: p.files })) }, null, 1));
     if (!LIVE) { res.status = 'connected, preview only (run with --live to post)'; log(`  ${res.status}`); continue; }
     const run = (script) => { const r = spawnSync(process.execPath, [script, h, '--live'], { cwd: POSTER, encoding: 'utf8', timeout: 600000 }); log(`  ${script}: ${(r.stdout + r.stderr).trim().split('\n').slice(-6).join(' | ')}`); return r.status === 0; };
     const fb = run('fb-schedule.mjs'), ig = conn.ig ? run('ig-load.mjs') : false;
     res.status = `scheduled: Facebook ${fb ? 'yes' : 'FAILED'}, Instagram ${conn.ig ? (ig ? 'yes' : 'FAILED') : 'not linked yet'}`;
-    if (fb || ig) { mkdirSync(path.dirname(doneFile), { recursive: true }); writeFileSync(doneFile, new Date().toISOString()); res.posts.forEach((p) => used.add(p.url)); mkdirSync(path.dirname(usedFile), { recursive: true }); writeFileSync(usedFile, JSON.stringify([...used].slice(-500), null, 1)); }
+    if (fb || ig) { mkdirSync(path.dirname(doneFile), { recursive: true }); writeFileSync(doneFile, new Date().toISOString()); res.posts.forEach((p) => used.add(p.url)); mkdirSync(path.dirname(usedFile), { recursive: true }); writeFileSync(usedFile, JSON.stringify([...used].slice(-500), null, 1));
+      writeFileSync(recentFile, JSON.stringify(recent.filter((r) => r.date >= addDays(today, -14)), null, 1)); }
     log(`  ${res.status}`);
   } catch (e) {
     res.status = `ERROR: ${e.message}`; log(`  ${res.status}`);
