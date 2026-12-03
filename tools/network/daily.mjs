@@ -18,10 +18,15 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../.
 const POSTER = process.env.POSTER_DIR || path.join(ROOT, 'poster');   // posting scripts (Facebook schedule + Instagram via the Worker)
 const CLAUDE = process.env.CLAUDE_BIN || path.join(os.homedir(), '.local/bin/claude');
 const MODEL = process.env.WRITER_MODEL || 'sonnet';
-const COUNT = 2;
+// 12-03 ("posts not posting"): the writer returns PICKS stories ranked best first and the first ones that pass every check fill the
+// page's slots. Before, it returned exactly 2 and one failed check (photo, Reel, repeat) left a slot empty: 11 of 42 slots in a week.
+const PICKS = 5;
 const args = process.argv.slice(2);
 const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const LIVE = args.includes('--live'), REUSE = args.includes('--reuse'), EMAIL = !args.includes('--no-email');
+const FORCE = args.includes('--force');   // build even if the Worker already holds today's posts for the page
+// --picks-only: stop after the writer and the checks (which of the 5 picks pass, and why the others do not). Renders and schedules nothing.
+const PICKS_ONLY = args.includes('--picks-only');
 // --catchup (11-26, lid closed on battery = the 4:30 run froze and timed out): only cities NOT yet scheduled today (no DONE marker)
 const CATCHUP = args.includes('--catchup');
 const cities = JSON.parse(readFileSync(path.join(ROOT, 'tools/network/cities.json'), 'utf8'));
@@ -37,8 +42,10 @@ const tzdate = (tz, fmt, at) => String(execFileSync('date', [...(at ? ['-r', Str
 const DASH = /[‒–—―]|\s-{1,2}\s/;
 const runDate = tzdate('America/Vancouver', '+%F');
 const logDir = path.join(ROOT, 'out', runDate, 'network'); mkdirSync(logDir, { recursive: true });
-const logLines = [];
-const log = (s) => { console.log(s); logLines.push(s); writeFileSync(path.join(logDir, 'daily.log'), logLines.join('\n') + '\n'); };
+// One log per day, every run ADDED under its own "---- run" line (12-03: a catch-up used to wipe the log of the run before it).
+const logFile = path.join(logDir, 'daily.log');
+const logLines = [...(existsSync(logFile) ? [readFileSync(logFile, 'utf8').trimEnd(), ''] : []), `---- run ${tzdate('America/Vancouver', '+%H:%M')} (${args.join(' ') || 'preview'})`];
+const log = (s) => { console.log(s); logLines.push(s); writeFileSync(logFile, logLines.join('\n') + '\n'); };
 
 // Date tag from the post's own date only (no clock reads, so a run near midnight cannot mix two days).
 // Weekday from Date.UTC is time-zone proof. Tested: tools/network/test-dates.mjs
@@ -80,7 +87,7 @@ etre dont lors fait faire trois quatre samedi dimanche lundi mardi mercredi jeud
 const fold = (s) => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const keyWords = (s) => new Set((fold(s).match(/[a-z0-9]+/g) || []).filter((w) => w.length >= 5 && !STOP.has(w)));
 export const SAME_STORY = 0.25;
-export function sameStory(text, recent, today, days = 5) {
+export function sameStory(text, recent, today, days = 14) {
   const A = keyWords(text); let best = null;
   for (const r of recent) {
     if (r.date < addDays(today, -days) || r.date > today) continue;
@@ -99,10 +106,10 @@ const decode = (s = '') => s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&lt;/g, 
 // Web requests are retried on a fresh connection. After Calgary's long build (~10 min) the pooled connections to CBC and Global
 // have gone stale, and the first request on one fails with "fetch failed": Edmonton lost its feeds in every run on 11-26 and 11-27
 // while Calgary and Montreal (fresh connections) were fine. 3 tries, 3 s then 6 s apart.
-async function getText(url, tries = 3) {
+async function getText(url, tries = 3, headers = {}) {
   for (let i = 1; ; i++) {
     try {
-      const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(20000) });
+      const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0', ...headers }, signal: AbortSignal.timeout(20000) });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       return await r.text();
     } catch (e) { if (i >= tries) throw e; await new Promise((res) => setTimeout(res, 3000 * i)); }
@@ -140,13 +147,13 @@ async function candidates(c, used) {
 }
 
 function write(h, c, today, cands, ctv = [], recent = []) {
-  const last5 = recent.filter((r) => r.date >= addDays(today, -5)).map((r) => ({ date: r.date, headline: r.headline, story: r.caption.slice(0, 400) }));
+  const last5 = recent.filter((r) => r.date >= addDays(today, -14)).map((r) => ({ date: r.date, headline: r.headline, story: r.caption.slice(0, 400) }));
   const prompt = 'AUTOMATED UNATTENDED RUN: no human is watching and nobody can answer questions. Ignore any standing instructions about specs, ' +
     'approvals, project files, memory or asking first; do only the task below and end with the JSON.\n\n' +
     readFileSync(path.join(ROOT, 'tools/network/prompt.md'), 'utf8')
       .replaceAll('{{HANDLE}}', h).replaceAll('{{CITY}}', c.city).replaceAll('{{PROVINCE}}', c.province).replaceAll('{{TODAY}}', `${longDate(today)} (${today})`).replaceAll('{{YESTERDAY}}', `${LONG_EN[weekday(addDays(today, -1))]} ${addDays(today, -1)}`)
       .replaceAll('{{LANG_NAME}}', c.lang === 'fr' ? 'French (Québec), every headline, hook and caption' : 'English')
-      .replaceAll('{{COUNT}}', String(COUNT)).replaceAll('{{KEYWORDS}}', c.keywords)
+      .replaceAll('{{COUNT}}', String(PICKS)).replaceAll('{{SLOTS}}', String(c.slots.length)).replaceAll('{{KEYWORDS}}', c.keywords)
       .replaceAll('{{CTV}}', ctv.length ? JSON.stringify(ctv.map((r) => ({ id: r.id, aired: r.aired, title: r.title, summary: r.summary, seconds: Math.round(r.end - r.start), transcript: r.text })), null, 1) : '(none today)')
       .replaceAll('{{CANDIDATES}}', JSON.stringify(cands.map(({ media, ...x }) => ({ ...x,
         videos: media.videos.map((v) => ({ id: v.id, title: v.title, aired: v.uploaded.slice(0, 10) })) })), null, 1))
@@ -187,7 +194,7 @@ function gate(p, cand, used, today, recent = []) {
 // FACT CHECK (11-26, the owner: "I want these pages to run themselves"; the Grey Cup hook said "won" when Edmonton will HOST):
 // a second Claude pass reads every line against the source and returns corrected lines; a story it cannot make true is dropped.
 export function factCheck(p, sourceText, lang, recent = [], today = '') {
-  const last5 = recent.filter((r) => r.date >= addDays(today, -5)).map((r) => ({ date: r.date, story: r.caption.slice(0, 300) }));
+  const last5 = recent.filter((r) => r.date >= addDays(today, -14)).map((r) => ({ date: r.date, story: r.caption.slice(0, 300) }));
   const fields = { headline: p.headline, caption: p.caption, hook: p.hook || '', ...(p.hook_short ? { hook_short: p.hook_short } : {}) };
   const prompt = `AUTOMATED UNATTENDED RUN: no human can answer questions. Ignore standing instructions about specs, approvals or memory; reply with JSON only.
 You are the fact checker for a local news page. Compare EVERY sentence of the post below with the SOURCE. A line passes only if it is
@@ -219,6 +226,33 @@ function connection(h) {
   return { ok: true, ig: !!env.META_IG_ID, dir: clients[h].dir.replace(/^~/, os.homedir()) };
 }
 
+const envFile = (f) => (existsSync(f) ? Object.fromEntries(readFileSync(f, 'utf8').split('\n').filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()])) : {});
+
+// REPEAT MEMORY FROM THE LIVE PAGE (12-03). The page itself is the one record every machine shares: whatever posted it (the cloud
+// run, the office Mac, a person on a phone), it is on Instagram. Read on every run, 14 days back. This machine's own notes
+// (recent.json) only add what is scheduled but not live yet.
+async function liveRecent(h, c, today) {
+  const conn = connection(h); if (!conn.ok || !conn.ig) return [];
+  const env = envFile(path.join(conn.dir, '.secrets/meta.env'));
+  const u = new URL(`https://graph.facebook.com/v23.0/${env.META_IG_ID}/media`);
+  u.searchParams.set('fields', 'caption,timestamp'); u.searchParams.set('limit', '50'); u.searchParams.set('access_token', env.META_PAGE_TOKEN);
+  let j; try { j = JSON.parse(await getText(u.href)); } catch (e) { throw new Error(String(e.message).replace(/access_token=[^&\s]+/g, 'access_token=...')); }
+  return (j.data || []).map((m) => {
+    const caption = String(m.caption || '').replace(/\n\n(Video|Vidéo|Photo|File photo|Photo d'archives)\s?:[\s\S]*$/, '').trim();
+    return { date: tzdate(c.tz, '+%F', Date.parse(String(m.timestamp).replace(/([+-]\d\d)(\d\d)$/, '$1:$2')) / 1000), headline: caption.split(/(?<=[.!?])\s/)[0].slice(0, 120), caption, live: true };
+  }).filter((r) => r.caption && r.date >= addDays(today, -14));
+}
+
+// ONE RUN PER PAGE PER DAY, WHOEVER GETS THERE FIRST (12-03). The publishing Worker is asked what it already holds: when today's
+// slots are loaded (by the cloud run, by the office Mac, by an earlier try) this run leaves the page alone. Post ids are
+// date-page-slot, and the Worker publishes each id once, so two machines can never fill the same slot twice.
+async function loadedToday(h, today) {
+  const admin = envFile(path.join(POSTER, '.secrets/admin.env'));
+  if (!admin.WORKER_URL) return 0;
+  const s = JSON.parse(await getText(`${admin.WORKER_URL}/status/${h}`, 3, { authorization: `Bearer ${admin.ADMIN_KEY}` }));
+  return (s.schedule || []).filter((p) => String(p.id).startsWith(`${today}-${h}-`)).length;
+}
+
 if (process.env.DAILY_TEST) { /* imported by test-dates.mjs */ } else {
 // one run at a time (a catch-up must never overlap the 4:30 run)
 const lock = path.join(logDir, '.lock');
@@ -235,6 +269,16 @@ for (let qi = 0; qi < queue.length; qi++) {
   // kept in the repo (network/<h>/done/<date>) so a later cloud run knows this city is already scheduled today
   const doneFile = path.join(ROOT, 'network', h, 'done', today);
   if (CATCHUP && existsSync(doneFile)) continue;   // already scheduled today
+  if (LIVE && !FORCE) {
+    try {
+      const n = await loadedToday(h, today);
+      if (n) {
+        mkdirSync(path.dirname(doneFile), { recursive: true }); if (!existsSync(doneFile)) writeFileSync(doneFile, `${new Date().toISOString()} (the Worker already held ${n} post(s))`);
+        log(`\n== ${c.city} (${h}) ${today}: the Worker already holds ${n} post(s) for today, so another run got there first. Nothing to do.`);
+        continue;
+      }
+    } catch (e) { log(`\n  could not ask the Worker what it holds for ${h} (${String(e.message).slice(0, 80)}): carrying on`); }
+  }
   const res = { handle: h, city: c.city, lang: c.lang, posts: [], dropped: [], status: '' };
   summary.cities.push(res);
   log(`\n== ${c.city} (${h}) ${today}`);
@@ -242,7 +286,12 @@ for (let qi = 0; qi < queue.length; qi++) {
     const usedFile = path.join(ROOT, 'network', h, 'used.json');
     const used = new Set(existsSync(usedFile) ? JSON.parse(readFileSync(usedFile, 'utf8')) : []);
     const recentFile = path.join(ROOT, 'network', h, 'recent.json');
-    const recent = existsSync(recentFile) ? JSON.parse(readFileSync(recentFile, 'utf8')) : [];
+    let recent = existsSync(recentFile) ? JSON.parse(readFileSync(recentFile, 'utf8')) : [];
+    try {
+      const live = await liveRecent(h, c, today), seen = new Set(live.map((r) => fold(r.caption).slice(0, 80)));
+      recent = [...live, ...recent.filter((r) => !seen.has(fold(r.caption).slice(0, 80)))];
+      log(`  repeat memory: ${live.length} live posts from the last 14 days, ${recent.length - live.length} more from this machine's notes`);
+    } catch (e) { log(`  the live page could not be read (${String(e.message).slice(0, 80)}): repeat memory from this machine's notes only`); }
     const work = path.join(ROOT, 'out', today, 'network', h); mkdirSync(work, { recursive: true });
     let cands, picked, ctv = [];
     if (REUSE && existsSync(path.join(work, 'writer.json'))) {
@@ -258,7 +307,9 @@ for (let qi = 0; qi < queue.length; qi++) {
       writeFileSync(path.join(work, 'writer.json'), JSON.stringify({ cands, picked, ctv }, null, 1));
     }
     const fr = c.lang === 'fr';
-    for (const p of picked.posts || []) {
+    let flops = 0;
+    for (const [pi, p] of (picked.posts || []).entries()) {
+      if (!PICKS_ONLY && res.posts.length >= c.slots.length) { log(`  both slots filled: ${picked.posts.length - pi} backup pick(s) not needed`); break; }
       let cand = cands.find((x) => x.id === Number(p.candidate));
       // a CTV newscast report picked as the story itself (the owner 11-25: footage = Reels): facts from its transcript, always a Reel
       const ctvStory = String(p.candidate).startsWith('ctv') ? ctv.find((x) => x.id === String(p.candidate)) : null;
@@ -269,6 +320,8 @@ for (let qi = 0; qi < queue.length; qi++) {
         p.video = ctvStory.id; if (p.source) p.source.url = link;
       }
       const drop = (w) => { res.dropped.push({ headline: (p.headline || []).join(' ').replace(/\*/g, ''), url: cand?.link, why: [].concat(w) }); log(`  DROPPED "${(p.headline || []).join(' ')}": ${[].concat(w).join('; ')}`); };
+      const flop = /flop/i.test(p.why || '');
+      if (flop && flops) { drop('a second weak story (one a day at most)'); continue; }
       let why = gate(p, cand, used, today, recent);
       if (why.length) { drop(why); continue; }
       const src = cand.articleFile && existsSync(cand.articleFile) ? readFileSync(cand.articleFile, 'utf8') : `${cand.title}\n${cand.text || cand.summary || ''}`;
@@ -281,6 +334,10 @@ for (let qi = 0; qi < queue.length; qi++) {
         log(`  fact check fixed ${fixedKeys.join(', ')}: ${(fc.problems || []).join('; ').slice(0, 200)}`);
         why = gate(p, cand, used, today, recent);   // the fixed lines must still pass every rule
         if (why.length) { drop(['after fact check', ...why]); continue; }
+      }
+      if (PICKS_ONLY) {
+        log(`  PASSES every check (pick ${pi + 1}${flop ? ', weak story' : ''}): "${p.headline.join(' ').replace(/\*/g, '')}" | video ${p.video} | hook: ${p.hook}`);
+        if (flop) flops++; recent.push({ date: today, headline: p.headline.join(' ').replace(/\*/g, ''), caption: p.caption.trim() }); continue;
       }
       const n = res.posts.length + 1, slug = `${today}-${h}-${n}`, dtag = dateTag(today, c.lang);
       const sourceLine = `${p.source?.outlet || cand.outlet}, ${p.source?.author || 'Staff'}, ${cand.published}, ${cand.link}`;
@@ -312,20 +369,28 @@ for (let qi = 0; qi < queue.length; qi++) {
       res.posts.push({ id: slug, at, png: reel.still, reel: true, slide2: reel.file, still: reel.still, video: true, files: [reel.file], caption,
         headline: p.headline.join(' ').replace(/\*/g, ''), source: sourceLine, url: cand.link, photo_credit: vsource, story: p.caption.trim() });
       recent.push({ date: today, headline: res.posts.at(-1).headline, caption: p.caption.trim() });   // post 2 can never be post 1 again
+      if (flop) flops++;
       log(`  OK ${slug} at ${at}: ${res.posts.at(-1).headline} (REEL)`);
     }
+    if (PICKS_ONLY) { res.status = 'picks only: nothing rendered or scheduled'; continue; }
     // schedule for the poster
     const conn = connection(h);
     if (!conn.ok) { res.status = `preview only: ${conn.why}`; log(`  ${res.status}`); continue; }
     if (!res.posts.length) { res.status = 'nothing to post'; continue; }
     const schedDir = path.join(conn.dir, 'out/schedule'); mkdirSync(schedDir, { recursive: true });
-    writeFileSync(path.join(schedDir, 'schedule.json'), JSON.stringify({ client: h, tz: c.tz,
+    // "expect" tells the cloud alarm which daily slots this page promises, so an empty slot is emailed before its time
+    writeFileSync(path.join(schedDir, 'schedule.json'), JSON.stringify({ client: h, tz: c.tz, expect: { tz: c.tz, slots: c.slots },
       posts: res.posts.map((p) => ({ id: p.id, date: today, at: p.at, type: 'reel', fb: true, thumb: 1500, caption: p.caption, files: p.files })) }, null, 1));
     if (!LIVE) { res.status = 'connected, preview only (run with --live to post)'; log(`  ${res.status}`); continue; }
-    const run = (script) => { const r = spawnSync(process.execPath, [script, h, '--live'], { cwd: POSTER, encoding: 'utf8', timeout: 600000 }); log(`  ${script}: ${(r.stdout + r.stderr).trim().split('\n').slice(-6).join(' | ')}`); return r.status === 0; };
-    const fb = run('fb-schedule.mjs'), ig = conn.ig ? run('ig-load.mjs') : false;
-    res.status = `scheduled: Facebook ${fb ? 'yes' : 'FAILED'}, Instagram ${conn.ig ? (ig ? 'yes' : 'FAILED') : 'not linked yet'}`;
-    if (fb || ig) { mkdirSync(path.dirname(doneFile), { recursive: true }); writeFileSync(doneFile, new Date().toISOString()); res.posts.forEach((p) => used.add(p.url)); mkdirSync(path.dirname(usedFile), { recursive: true }); writeFileSync(usedFile, JSON.stringify([...used].slice(-500), null, 1));
+    const run = (script, extra = []) => { const r = spawnSync(process.execPath, [script, h, '--live', ...extra], { cwd: POSTER, encoding: 'utf8', timeout: 1500000 }); log(`  ${script}: ${(r.stdout + r.stderr).trim().split('\n').slice(-6).join(' | ')}`); return r.status === 0; };
+    // Reels go to Instagram AND Facebook through the Worker (ig-load). fb-schedule only handles photo posts, which these pages no longer make.
+    // --today-late: a slot whose time passed while this run was working goes out in 5 minutes instead of being dropped.
+    const fb = run('fb-schedule.mjs'), ig = conn.ig ? run('ig-load.mjs', ['--today-late']) : false;
+    // 12-03: DONE only when the Worker CONFIRMED it holds the posts (ig-load exits 1 otherwise). Before, the empty Facebook step
+    // counted as success, so a failed Instagram load still marked the page done and no catch-up ever retried it.
+    const loaded = conn.ig ? ig : fb;
+    res.status = loaded ? `scheduled, and the Worker confirmed it holds ${res.posts.length} of ${c.slots.length} slots` : 'LOAD FAILED: the Worker did not confirm the posts. A catch-up run will try again.';
+    if (loaded) { mkdirSync(path.dirname(doneFile), { recursive: true }); writeFileSync(doneFile, new Date().toISOString()); res.posts.forEach((p) => used.add(p.url)); mkdirSync(path.dirname(usedFile), { recursive: true }); writeFileSync(usedFile, JSON.stringify([...used].slice(-500), null, 1));
       writeFileSync(recentFile, JSON.stringify(recent.filter((r) => r.date >= addDays(today, -14)), null, 1)); }
     log(`  ${res.status}`);
   } catch (e) {
@@ -337,7 +402,7 @@ for (let qi = 0; qi < queue.length; qi++) {
   }
 }
 writeFileSync(path.join(logDir, 'summary.json'), JSON.stringify(summary, null, 1));
-if (EMAIL && summary.cities.length) {
+if (EMAIL && !PICKS_ONLY && summary.cities.length) {
   const r = spawnSync('/usr/bin/python3', [path.join(ROOT, 'tools/network/preview-email.py'), path.join(logDir, 'summary.json')], { encoding: 'utf8' });
   log(`\nemail: ${(r.stdout + r.stderr).trim()}`);
 }

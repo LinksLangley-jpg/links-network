@@ -48,7 +48,8 @@ for (const [h, c] of Object.entries(cities)) {
 // 4. errors in today's run log (Vancouver date)
 const runDay = tzdate('America/Vancouver', '+%F');
 const runLog = [path.join(ROOT, 'logs', runDay, 'daily.log'), path.join(ROOT, 'out', runDay, 'network', 'daily.log')].find(existsSync);
-if (runLog) for (const l of readFileSync(runLog, 'utf8').split('\n').filter((x) => /ERROR/.test(x))) issues.push(`run log: ${l.trim()}`);
+// only the LAST run of the day counts (the log keeps every run now): an early error that a catch-up fixed is not news
+if (runLog) for (const l of readFileSync(runLog, 'utf8').split(/^---- run .*$/m).pop().split('\n').filter((x) => /ERROR|LOAD FAILED/.test(x))) issues.push(`run log: ${l.trim()}`);
 // 5. housekeeping: downloaded news audio/video older than 7 days
 for (const pat of ['ctv-*.m4a', 'ctv-*.mp4', 'source.mp4', 'reel-raw.mp4'])
   spawnSync('find', [path.join(ROOT, 'out'), '-path', '*/network/*', '-name', pat, '-mtime', '+7', '-delete']);

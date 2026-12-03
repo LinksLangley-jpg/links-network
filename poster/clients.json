@@ -1,5 +1,17 @@
 {
- "calgarylinks": { "dir": "network/calgarylinks", "pageName": "Calgary Links" },
- "edmontonlinks": { "dir": "network/edmontonlinks", "pageName": "Edmonton Links" },
- "montreallinks": { "dir": "network/montreallinks", "pageName": "Montréal Links" }
+ "calgarylinks": {
+  "dir": "network/calgarylinks",
+  "pageName": "Calgary Links",
+  "late": true
+ },
+ "edmontonlinks": {
+  "dir": "network/edmontonlinks",
+  "pageName": "Edmonton Links",
+  "late": true
+ },
+ "montreallinks": {
+  "dir": "network/montreallinks",
+  "pageName": "Montréal Links",
+  "late": true
+ }
 }

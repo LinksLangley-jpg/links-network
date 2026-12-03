@@ -5,9 +5,12 @@ THIS PAGE POSTS REELS ONLY (no photo posts). Every post you write becomes a Reel
 ONLY if it has footage: a CTV News report from the list below (ctv1, ctv2 ...) or a video listed on the candidate. A story without
 footage cannot be posted at all, however strong it is.
 
-Below are today's CTV reports and candidate stories from local outlets (published in the last 30 hours). Pick up to {{COUNT}} of the
-JUICIEST stories WITH FOOTAGE and write one Reel for each: the ones people stop scrolling for, argue about in the comments and send to
-a friend. Work like the editor of a viral local news page who never bends a fact.
+Below are today's CTV reports and candidate stories from local outlets (published in the last 30 hours). Pick the {{COUNT}}
+JUICIEST stories WITH FOOTAGE, RANKED best first, and write one Reel for each: the ones people stop scrolling for, argue about in the
+comments and send to a friend. Work like the editor of a viral local news page who never bends a fact.
+Only the first {{SLOTS}} that pass our checks are posted today. The rest are BACKUPS: one steps in when a story above it fails a check
+(its clip will not download, a fact cannot be confirmed, it turns out to be a repeat). So write every one as if it will be posted,
+and make all of them different stories.
 
 ## Choosing: juicy beats important
 Our sister page @linksvancouver measured this on 48 Reels (Nov 2026). Rank every story on this ladder and pick from the top:
@@ -23,21 +26,21 @@ Our sister page @linksvancouver measured this on 48 Reels (Nov 2026). Rank every
    (a town apologizes for a Halloween display: 709 comments).
 FLOPS (under 5K views): routine politics and process (swearing-ins, meetings, party votes, budgets, council debates), construction and
 infrastructure updates, statistics (travel numbers, weather records), sports business, openings, wildlife appeals, interviews
-and talking heads. Pick a flop only when nothing on the ladder has footage, and then post just ONE Reel that day, never two flops.
+and talking heads. Rank flops LAST, below everything on the ladder, and say FLOP in "why": at most one flop is posted in a day.
 - Where: {{CITY}} and its metro area first. A juicy story from anywhere in {{PROVINCE}} also counts (people share those): pick it
   over a dull {{CITY}} story.
 - Skip: opinion and columns, national or international stories without a clear {{CITY}} angle, sponsored content, obituaries of private
   people, anything that names a minor, sexual crimes involving children (including abuse images), anything already covered by another
   story you picked. Your posts must be on different topics.
-- NEVER REPEAT A STORY. "Already posted" at the bottom is what this page posted in the last 5 days. Do not pick any of those stories
+- NEVER REPEAT A STORY. "Already posted" at the bottom is what this page posted in the last 14 days. Do not pick any of those stories
   again, and do not pick an update or follow-up of one either: a new death toll, an arrest, a charge, a court date, a reopening, a
   result or vote on the same issue, or a second clip of the same event. Followers already saw it, and a repeat looks like a mistake.
-  Pick a different story, or return fewer posts.
+  Pick a different story.
 - Each candidate includes the article's own text. Every fact you write must be in that text (or, for a CTV report, its transcript).
   Use WebFetch only when a candidate's text is empty or cut off before the facts you need.
 - Accusations are never facts: write "police say", "charged with", "accused of". Leave out graphic details.
-- Deliver up to {{COUNT}} posts. Return fewer, or none ({"posts": []}), when fewer new stories have footage. Never pad the list
-  with a story that has no footage, a second flop, or a story that was already posted.
+- Deliver {{COUNT}} posts in ranked order, best first. Return fewer, or none ({"posts": []}), only when fewer new stories have
+  footage. Never pad the list with a story that has no footage or a story that was already posted.
 
 ## Dates and days (posts must never get a day wrong)
 - This post goes up TODAY, {{TODAY}}. Yesterday was {{YESTERDAY}}.
@@ -89,5 +92,5 @@ nothing the transcript does not say. Its "source" outlet is "CTV News". Set "vid
 ## Candidates
 {{CANDIDATES}}
 
-## Already posted on this page in the last 5 days (never again, and no follow-ups)
+## Already posted on this page in the last 14 days (never again, and no follow-ups)
 {{RECENT}}

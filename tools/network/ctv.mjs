@@ -24,6 +24,7 @@ const meta = (html, prop) => unesc((html.match(new RegExp(`<meta[^>]+property="$
 
 export async function ctvReports(c, today, work) {
   if (!c.ctv) return [];
+  work = path.resolve(work);   // the downloads run from another folder: a relative path would send the files there
   mkdirSync(work, { recursive: true });
   const cache = path.join(work, 'ctv-reports.json');
   if (existsSync(cache)) return JSON.parse(readFileSync(cache, 'utf8'));

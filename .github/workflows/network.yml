@@ -3,6 +3,10 @@
 #   4:30 AM Vancouver  daily run (every city)
 #   7:00 + 10:00       catch-up (only cities not scheduled yet today; skipped in preview mode)
 #   8:00 PM            health check (emails only when something needs attention)
+# THE CLOCK (2026-12-03): GitHub's own timer below ran 1 to 8 hours late, so the owner's Cloudflare Worker starts this workflow
+# on time (workflow_dispatch: 4:30 daily, then catch-ups while a page has nothing loaded). The timer lines stay as a fallback.
+# Starting twice is harmless: daily.mjs asks the publishing Worker what it already holds and skips a page that is loaded,
+# and the Worker publishes each slot id once.
 # Posting is OFF until the repo variable NETWORK_LIVE is "yes" (Settings > Secrets and variables > Actions > Variables).
 # Times are UTC below: B.C. is UTC-7 all year.
 name: Links network
@@ -53,6 +57,8 @@ jobs:
           GO=yes
           [ "$MODE" = catchup ] && { [ "$LIVE" != yes ] || [ "$TODO" = 0 ]; } && GO=no
           [ "$MODE" = health ] && [ "$LIVE" != yes ] && GO=no   # nothing to check while posting is off
+          # the keys are not loaded yet = nothing can be written: stop quietly instead of failing (a failed run emails the owner)
+          [ -z "$CLAUDE_CODE_OAUTH_TOKEN" ] && GO=no && echo "keys are not loaded yet: nothing to do"
           echo "mode=$MODE live=$LIVE cities-to-do=$TODO go=$GO"
           echo "mode=$MODE" >> $GITHUB_OUTPUT; echo "live=$LIVE" >> $GITHUB_OUTPUT; echo "go=$GO" >> $GITHUB_OUTPUT
 

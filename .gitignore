@@ -2,6 +2,7 @@
 CLAUDE.md
 project_specs.md
 **/.secrets/
+**/.secrets
 /out/
 *.bak*
 .DS_Store
