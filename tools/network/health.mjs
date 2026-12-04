@@ -27,6 +27,7 @@ for (const [h, c] of Object.entries(cities)) {
     if (!s.ready) issues.push(`${c.city}: the poster has no Instagram key`);
     for (const p of s.schedule || []) {
       const st = s.state?.[p.id] || {};
+      if (tzdate(c.tz, '+%F', p.at) !== today) continue;   // yesterday's posts still sit in the schedule on a day nothing was loaded: not today's news
       if (p.at > now - 30 * 60) continue;   // not due yet
       if (p.ig !== false && !st.done) issues.push(`${c.city}: Instagram ${p.type} due ${when(p.at)} did NOT publish${st.error ? ` (${st.error})` : ''}`);
       else if (p.ig !== false) ok.push(`${c.city} Instagram ${p.type} ${when(p.at)}`);
