@@ -45,7 +45,14 @@ const logDir = path.join(ROOT, 'out', runDate, 'network'); mkdirSync(logDir, { r
 // One log per day, every run ADDED under its own "---- run" line (12-03: a catch-up used to wipe the log of the run before it).
 const logFile = path.join(logDir, 'daily.log');
 const logLines = [...(existsSync(logFile) ? [readFileSync(logFile, 'utf8').trimEnd(), ''] : []), `---- run ${tzdate('America/Vancouver', '+%H:%M')} (${args.join(' ') || 'preview'})`];
-const log = (s) => { console.log(s); logLines.push(s); writeFileSync(logFile, logLines.join('\n') + '\n'); };
+const log = (s) => { console.log(s); logLines.push(s); try { writeFileSync(logFile, logLines.join('\n') + '\n'); } catch {} };   // a full disk must not kill the run through its own log
+// DISK SPACE (12-03: the office Mac ran out of room mid-render and the run died after its first Reel). Before a run: under 4 GB free
+// = clear downloaded news audio and video older than 2 days (finished Reels are kept); still under 1.5 GB = stop with a clear
+// message instead of dying half way through.
+export const freeGB = (dir = ROOT) => { try { return Number(String(execFileSync('df', ['-k', dir])).trim().split('\n').pop().split(/\s+/)[3]) / 1048576; } catch { return Infinity; } };
+export const clearDownloads = (days, dirs = [path.join(ROOT, 'out'), ...(process.env.EXTRA_CLEAN_DIRS || '').split(':').filter(Boolean)]) => {
+  for (const dir of dirs) for (const pat of ['ctv-*.m4a', 'ctv-*.mp4', 'source.mp4', 'reel-raw.mp4']) spawnSync('find', [dir, '-path', '*/network/*', '-name', pat, '-mtime', `+${days}`, '-delete']);
+};
 
 // Date tag from the post's own date only (no clock reads, so a run near midnight cannot mix two days).
 // Weekday from Date.UTC is time-zone proof. Tested: tools/network/test-dates.mjs
@@ -272,6 +279,9 @@ const lock = path.join(logDir, '.lock');
 if (existsSync(lock)) { const pid = Number(readFileSync(lock, 'utf8')); try { process.kill(pid, 0); console.log(`another run is going (pid ${pid}), exiting`); process.exit(0); } catch {} }
 writeFileSync(lock, String(process.pid));
 process.on('exit', () => { try { if (readFileSync(lock, 'utf8') === String(process.pid)) unlinkSync(lock); } catch {} });
+let free = freeGB();
+if (free < 4) { clearDownloads(2); free = freeGB(); log(`disk: ${free.toFixed(1)} GB free after clearing old downloads`); }
+if (free < 1.5) { log(`ERROR: DISK FULL (${free.toFixed(1)} GB free). Nothing was built. Free some space on this machine; a catch-up run tries again.`); process.exit(1); }
 const summary = { date: runDate, live: LIVE, cities: [] };
 // 11-28: the Mac slept on battery mid run, Calgary + Edmonton timed out and the email said ERROR while Montreal posted at wake.
 // A city that times out now gets ONE retry at the end of the same run (Mac is awake again by then), before the email.

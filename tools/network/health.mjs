@@ -51,9 +51,16 @@ const runDay = tzdate('America/Vancouver', '+%F');
 const runLog = [path.join(ROOT, 'logs', runDay, 'daily.log'), path.join(ROOT, 'out', runDay, 'network', 'daily.log')].find(existsSync);
 // only the LAST run of the day counts (the log keeps every run now): an early error that a catch-up fixed is not news
 if (runLog) for (const l of readFileSync(runLog, 'utf8').split(/^---- run .*$/m).pop().split('\n').filter((x) => /ERROR|LOAD FAILED/.test(x))) issues.push(`run log: ${l.trim()}`);
-// 5. housekeeping: downloaded news audio/video older than 7 days
-for (const pat of ['ctv-*.m4a', 'ctv-*.mp4', 'source.mp4', 'reel-raw.mp4'])
-  spawnSync('find', [path.join(ROOT, 'out'), '-path', '*/network/*', '-name', pat, '-mtime', '+7', '-delete']);
+// 5. housekeeping: downloaded news audio/video older than 3 days (finished Reels are kept), here and in any extra folders the
+// runner names (EXTRA_CLEAN_DIRS, colon separated). 12-03: the office Mac's disk filled up and a run died half way.
+for (const dir of [path.join(ROOT, 'out'), ...(process.env.EXTRA_CLEAN_DIRS || '').split(':').filter(Boolean)])
+  for (const pat of ['ctv-*.m4a', 'ctv-*.mp4', 'source.mp4', 'reel-raw.mp4'])
+    spawnSync('find', [dir, '-path', '*/network/*', '-name', pat, '-mtime', '+3', '-delete']);
+// 6. room to work: a render needs a few GB of free disk
+try {
+  const freeGB = Number(String(execFileSync('df', ['-k', ROOT])).trim().split('\n').pop().split(/\s+/)[3]) / 1048576;
+  if (freeGB < 6) issues.push(`this machine has only ${freeGB.toFixed(1)} GB of free disk: builds can fail when it runs out. Free some space.`);
+} catch {}
 
 const body = issues.length ? `Needs attention:\n- ${issues.join('\n- ')}\n\nPublished OK today: ${ok.length ? ok.join(', ') : 'none confirmed'}` : `All good: ${ok.join(', ')}`;
 console.log(body);
