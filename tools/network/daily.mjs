@@ -99,6 +99,13 @@ export function sameStory(text, recent, today, days = 14) {
   return best;
 }
 
+// THE CLAUDE PLAN LIMIT (12-03: Edmonton lost a day to it). The writer, the fact check and the subtitle step all run on the owner's
+// own Claude plan. When its 5-hour limit is used up, every one of those calls fails at once. That is not a bad story: nothing is
+// dropped and nothing goes out unchecked. The run stops, the page stays not-done, and a catch-up (or the other runner) tries again
+// after the reset.
+export class LimitError extends Error {}
+export const limitIn = (...texts) => (texts.filter(Boolean).join(' ').match(/You've hit your[^"\\]{0,90}/i) || [null])[0];
+
 const decode = (s = '') => s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/<[^>]+>/g, ' ')
   .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16)))
   .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&apos;|&rsquo;|&lsquo;/g, "'").replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
@@ -162,6 +169,7 @@ function write(h, c, today, cands, ctv = [], recent = []) {
   const r = spawnSync(CLAUDE, ['-p', prompt, '--output-format', 'json', '--model', MODEL, '--allowedTools', 'WebFetch', '--max-turns', '30'],
     { cwd, encoding: 'utf8', timeout: Number(process.env.WRITER_TIMEOUT_MS) || 20 * 60 * 1000, maxBuffer: 50e6 });
   if (r.error) throw new Error(`writer did not run: ${r.error.message}`);
+  if (limitIn(r.stdout, r.stderr) && !/"is_error":\s*false/.test(r.stdout || '')) throw new LimitError(`CLAUDE LIMIT: ${limitIn(r.stdout, r.stderr)}`);
   let out; try { out = JSON.parse(r.stdout); } catch { throw new Error(`writer output unreadable: ${(r.stderr || r.stdout || '').slice(0, 300)}`); }
   if (out.is_error) throw new Error(`writer error: ${String(out.result || out.subtype).slice(0, 300)}`);
   const t = String(out.result || '');
@@ -212,9 +220,14 @@ only share a topic word (two different crashes, two different council items) are
 ALREADY POSTED on this page: ${last5.length ? JSON.stringify(last5) : '(nothing)'}
 SOURCE: ${String(sourceText || '').slice(0, 6000)}
 POST: ${JSON.stringify(fields)}`;
-  const r = spawnSync(CLAUDE, ['-p', prompt, '--output-format', 'json', '--model', MODEL, '--max-turns', '2'], { cwd: os.tmpdir(), encoding: 'utf8', timeout: 600000, maxBuffer: 50e6 });
-  try { const t = JSON.parse(r.stdout).result; return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); }
-  catch { return { ok: true, problems: ['fact check did not answer'], fixed: {} }; }
+  // 12-03: two tries, then the pick is DROPPED (a backup pick takes its place). Before, a fact check that did not answer let the
+  // post through unchecked. A used-up Claude plan stops the whole run instead (LimitError).
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const r = spawnSync(CLAUDE, ['-p', prompt, '--output-format', 'json', '--model', MODEL, '--max-turns', '2'], { cwd: os.tmpdir(), encoding: 'utf8', timeout: 600000, maxBuffer: 50e6 });
+    if (limitIn(r.stdout, r.stderr) && !/"is_error":\s*false/.test(r.stdout || '')) throw new LimitError(`CLAUDE LIMIT: ${limitIn(r.stdout, r.stderr)}`);
+    try { const t = JSON.parse(r.stdout).result; return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch {}
+  }
+  return { ok: false, problems: ['the fact check did not answer twice, so this story was not allowed through unchecked'], fixed: {} };
 }
 
 function connection(h) {
@@ -355,6 +368,7 @@ for (let qi = 0; qi < queue.length; qi++) {
       // a long hook that runs past the header's 3 lines: build again with the writer's short version instead of losing the story
       if (/longer than 3 lines/.test(r.stderr || '') && p.hook_short) { log(`  hook too long for 3 lines, using the short one: "${p.hook_short}"`); p.hook = p.hook_short; r = build(p.hook); }
       const reel = lastJson(r.stdout);
+      if (!reel?.reel && /CLAUDE LIMIT/.test(r.stderr || '')) throw new LimitError(String(r.stderr).trim().split('\n').pop().slice(0, 160));
       if (!reel?.reel) { drop(`Reel could not be made (${String(r.stderr || '').trim().split('\n').pop().slice(0, 120)})`); continue; }
       log(`  REEL: ${reel.seconds} s, ${reel.subtitles} subtitles, hook "${p.hook}"`);
       const caption = `${p.caption.trim()}\n\n${fr ? 'Vidéo : ' : 'Video: '}${vsource}`;
@@ -395,6 +409,7 @@ for (let qi = 0; qi < queue.length; qi++) {
     log(`  ${res.status}`);
   } catch (e) {
     res.status = `ERROR: ${e.message}`; log(`  ${res.status}`);
+    if (e instanceof LimitError) { log('  the Claude plan limit is used up: stopping this run. Nothing was dropped; a catch-up run tries again after the reset.'); break; }
     if (/ETIMEDOUT/.test(e.message) && !retried.has(h) && !existsSync(doneFile)) {
       retried.add(h); queue.push(h); summary.cities.splice(summary.cities.indexOf(res), 1);
       log('  timed out (Mac probably slept): retrying this city once at the end of the run');

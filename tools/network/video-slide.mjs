@@ -66,6 +66,10 @@ ARTICLE: ${article}
 CHUNKS: ${JSON.stringify(chunks)}`;
 const r = spawnSync(CLAUDE, ['-p', prompt, '--output-format', 'json', '--model', process.env.WRITER_MODEL || 'sonnet', '--max-turns', '3'],
   { cwd: os.tmpdir(), encoding: 'utf8', timeout: 600000, maxBuffer: 50e6 });
+// the owner's Claude plan limit is not a fault of this story: say so in words daily.mjs looks for ("CLAUDE LIMIT"), so it stops
+// the page and tries again later instead of dropping every story (12-03: Edmonton lost a day this way)
+const limit = `${r.stdout || ''} ${r.stderr || ''}`.match(/You've hit your[^"\\]{0,90}/i);
+if (limit) fail(`CLAUDE LIMIT: ${limit[0]}`);
 let pick; try { const t = JSON.parse(r.stdout).result; pick = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch { fail(`subtitle step unreadable: ${(r.stderr || r.stdout || '').slice(0, 200)}`); }
 if (!pick.ok) fail(`video skipped: ${pick.why}`);
 const len = pick.end - pick.start;
