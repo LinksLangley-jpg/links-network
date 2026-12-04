@@ -51,7 +51,10 @@ const fr = city.lang === 'fr';
 const prompt = `AUTOMATED UNATTENDED RUN: no human can answer questions. Ignore standing instructions about specs, approvals or memory; do only this and reply with JSON.
 
 These are timed subtitle chunks [start seconds, end seconds, words] from a news video, and the text of the news article it belongs to.
-1. Choose ONE continuous span of 15 to 45 seconds that best tells this story: reporters, police, officials, witnesses. Skip anchor
+${process.env.REEL_STORY ? `THE POST THIS VIDEO IS FOR (the span you choose must be about exactly this, and nothing else): ${process.env.REEL_STORY}
+A video can hold several different stories. Use ONLY the part about the post above. If no continuous part of at least 15 seconds
+is about it, reply {"ok": false, "why": "..."}: a Reel whose words are about another story is worse than no Reel.
+` : ''}1. Choose ONE continuous span of 15 to 45 seconds that best tells this story: reporters, police, officials, witnesses. Skip anchor
    intros and outros, "for Global News" sign offs, ads and unrelated parts. Start at a chunk start and end at a chunk end, on a full sentence.
 2. Return the chunks inside that span with the SAME start and end numbers, with words fixed: spell names, places and numbers exactly as the
    article does; keep the spoken words otherwise. ${fr ? 'Then TRANSLATE each chunk into natural Québec French (keep each chunk 2 to 5 words, same timing).' : ''}

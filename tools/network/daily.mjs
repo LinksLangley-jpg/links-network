@@ -373,13 +373,22 @@ for (let qi = 0; qi < queue.length; qi++) {
       let clipSrc = video.mp4;
       if (ctvRep) { try { clipSrc = ctvClip(ctvRep, work); } catch (e) { clipSrc = null; log(`  CTV clip failed: ${e.message}`); } }
       const build = (hook) => !clipSrc ? { stdout: '', stderr: 'no clip' } : spawnSync(process.execPath, [path.join(ROOT, 'tools/network/video-slide.mjs'), h, clipSrc, cand.articleFile || cand.link, path.join(work, `${slug}-video`), dtag],
-        { cwd: ROOT, encoding: 'utf8', timeout: 1800000, env: { ...process.env, REEL_HOOK: hook } });
+        { cwd: ROOT, encoding: 'utf8', timeout: 1800000, env: { ...process.env, REEL_HOOK: hook, REEL_STORY: `${p.headline.join(' ').replace(/\*/g, '')}. ${p.caption.trim()}`.slice(0, 900) } });
       let r = build(p.hook);
       // a long hook that runs past the header's 3 lines: build again with the writer's short version instead of losing the story
       if (/longer than 3 lines/.test(r.stderr || '') && p.hook_short) { log(`  hook too long for 3 lines, using the short one: "${p.hook_short}"`); p.hook = p.hook_short; r = build(p.hook); }
       const reel = lastJson(r.stdout);
       if (!reel?.reel && /CLAUDE LIMIT/.test(r.stderr || '')) throw new LimitError(String(r.stderr).trim().split('\n').pop().slice(0, 160));
       if (!reel?.reel) { drop(`Reel could not be made (${String(r.stderr || '').trim().split('\n').pop().slice(0, 120)})`); continue; }
+      // THE WORDS ON SCREEN MUST BE THIS STORY (12-03: a Ford recall headline went on footage of a hospital fire, cut from a roundup
+      // clip; it was caught by eye 80 minutes before posting). Share of the subtitles' distinctive words that the caption also has:
+      // 13 correct Reels measured 0.19 to 1.00, the wrong one 0.00. Under 0.15 = refused, and a backup pick takes the slot.
+      try {
+        const said = JSON.parse(readFileSync(path.join(work, `${slug}-video`, 'pick.json'), 'utf8')).captions.map((x) => x[2]).join(' ');
+        const A = keyWords(`${p.headline.join(' ')} ${p.caption}`), B = keyWords(said);
+        const share = [...B].filter((w) => A.has(w)).length / Math.max(1, Math.min(A.size, B.size));
+        if (B.size >= 8 && share < 0.15) { drop(`the footage is about something else (its subtitles share ${Math.round(share * 100)}% of their words with the caption)`); continue; }
+      } catch {}
       log(`  REEL: ${reel.seconds} s, ${reel.subtitles} subtitles, hook "${p.hook}"`);
       const caption = `${p.caption.trim()}\n\n${fr ? 'Vidéo : ' : 'Video: '}${vsource}`;
       writeFileSync(path.join(path.dirname(reel.file), 'caption.txt'), caption + '\n');

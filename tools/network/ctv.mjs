@@ -16,7 +16,11 @@ const WHISPER = process.env.WHISPER_PY || path.join(os.homedir(), '.venvs/mlx-wh
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';
 const MAX = 12;   // newest clips transcribed per city
 // not news footage: forecasts, weather chats, live streams, promos
-const SKIP = /weather|forecast|wxblast|\bwx\b|weather watchers|\blive\b|newscast|at six|at 6|trivia|contest|promo|sponsored/i;
+const SKIP = /weather|forecast|wxblast|\bwx\b|weather watchers|\blive\b|newscast|at six|at 6|trivia|contest|promo|sponsored|noon update|update for|things to know|top stories|headlines|ctv news [a-z .]+ (at|for) /i;
+// 12-03: a ROUNDUP is not one story. "Small fire at Red Deer hospital | CTV News Red Deer for Dec. 3" is a 6 minute newscast named after
+// its first item; a Reel about its fourth item (a Ford recall) was cut from the first (the fire). Roundups are skipped by name above
+// and by length here: one report runs well under 4 minutes.
+const MAX_SECONDS = 240;
 const addDays = (d, n) => { const [y, m, dd] = d.split('-').map(Number); return new Date(Date.UTC(y, m - 1, dd + n)).toISOString().slice(0, 10); };
 const get = async (url) => { const r = await fetch(url, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error(`${r.status} ${url}`); return r.text(); };
 const unesc = (s) => String(s || '').replace(/\\u0026/g, '&').replace(/\\"/g, '"').replace(/&amp;/g, '&').replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"');
@@ -65,6 +69,7 @@ export async function ctvReports(c, today, work) {
       k.seconds = Math.round(Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', audio], { encoding: 'utf8' })) || (segs.length ? segs.at(-1)[1] : 0));
     } catch {}
     if (!text) continue;   // no transcript = the writer could not check it
+    if ((k.seconds || 0) > MAX_SECONDS) continue;   // a whole newscast or a long interview, not one report
     reports.push({ id: `ctv${i + 1}`, title: k.title, summary: k.summary, start: 0, end: k.seconds || 60, url: k.url, axis: k.axis, aired: k.aired, published: k.published, text });
   }
   if (reports.length) writeFileSync(cache, JSON.stringify(reports, null, 1));   // nothing cached when empty: a catch-up run tries again
